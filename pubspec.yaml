@@ -1,0 +1,55 @@
+name: smart_scan
+description: "SmartScan — Ứng dụng quét tài liệu PDF thông minh cho iOS (VisionKit + Flutter)."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.7.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State management & routing
+  flutter_riverpod: ^2.6.1
+  go_router: ^15.1.2
+
+  # Document scanner (Apple VisionKit on iOS, ML Kit on Android)
+  cunning_document_scanner: ^1.2.3
+
+  # Local database (SQLite via Drift)
+  drift: ^2.26.0
+  sqlite3_flutter_libs: ^0.5.32
+  path_provider: ^2.1.5
+  path: ^1.9.1
+  uuid: ^4.5.1
+  shared_preferences: ^2.5.3
+
+  # Image processing (executed inside Dart Isolate)
+  image: ^4.5.4
+
+  # PDF generation, preview, printing & sharing
+  pdf: ^3.11.3
+  printing: ^5.14.2
+  share_plus: ^11.0.0
+  open_filex: ^4.7.0
+
+  # UI & utilities
+  cupertino_icons: ^1.0.8
+  google_fonts: ^6.2.1
+  intl: ^0.19.0
+  reorderable_grid_view: ^2.2.8
+  permission_handler: ^12.0.0+1
+  web: ^1.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  drift_dev: ^2.26.0
+  build_runner: ^2.4.15
+
+flutter:
+  uses-material-design: true
