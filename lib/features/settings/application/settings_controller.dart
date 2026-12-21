@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/services/image_filter_service.dart';
+import '../../documents/domain/document_models.dart';
 import '../../pdf_export/domain/pdf_export_options.dart';
 import '../data/settings_repository.dart';
 import '../domain/app_settings.dart';
@@ -21,9 +22,7 @@ final settingsControllerProvider =
 
 class SettingsController extends Notifier<AppSettings> {
   @override
-  AppSettings build() {
-    return ref.watch(settingsRepositoryProvider).load();
-  }
+  AppSettings build() => ref.watch(settingsRepositoryProvider).load();
 
   Future<void> setPaperSize(PdfPaperSize value) async {
     state = state.copyWith(defaultPaperSize: value);
@@ -42,6 +41,21 @@ class SettingsController extends Notifier<AppSettings> {
 
   Future<void> setThemeMode(ThemeMode value) async {
     state = state.copyWith(themeMode: value);
+    await ref.read(settingsRepositoryProvider).save(state);
+  }
+
+  Future<void> setSortOrder(DocumentSortOrder value) async {
+    state = state.copyWith(sortOrder: value);
+    await ref.read(settingsRepositoryProvider).save(state);
+  }
+
+  Future<void> setAppLockEnabled(bool value) async {
+    state = state.copyWith(appLockEnabled: value);
+    await ref.read(settingsRepositoryProvider).save(state);
+  }
+
+  Future<void> setTitlePattern(TitlePatternPreset value) async {
+    state = state.copyWith(titlePattern: value);
     await ref.read(settingsRepositoryProvider).save(state);
   }
 }

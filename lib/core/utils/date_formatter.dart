@@ -5,10 +5,17 @@ final class DateFormatter {
   DateFormatter._();
 
   static final DateFormat _defaultDocTitle = DateFormat('dd-MM-yyyy HH:mm');
+  static final DateFormat _compactScanTitle = DateFormat('yyyyMMdd_HHmm');
   static final DateFormat _displayDateTime = DateFormat('dd/MM/yyyy · HH:mm');
 
-  static String defaultDocumentTitle([DateTime? now]) {
+  static String defaultDocumentTitle([
+    DateTime? now,
+    bool compactPattern = false,
+  ]) {
     final ts = now ?? DateTime.now();
+    if (compactPattern) {
+      return 'Scan_${_compactScanTitle.format(ts)}';
+    }
     return 'Tài liệu ${_defaultDocTitle.format(ts)}';
   }
 

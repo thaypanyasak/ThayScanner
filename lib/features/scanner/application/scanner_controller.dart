@@ -4,9 +4,12 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/errors/app_result.dart';
 import '../../../core/services/core_providers.dart';
+import '../../../core/services/image_filter_service.dart';
+import '../../../core/services/perspective_crop_service.dart';
 import '../../../core/utils/date_formatter.dart';
 import '../../documents/domain/document_models.dart';
 import '../../settings/application/settings_controller.dart';
+import '../../settings/domain/app_settings.dart';
 import '../data/platform_scanner_service.dart';
 import '../domain/document_scanner_service.dart';
 
@@ -43,26 +46,28 @@ class ScannerController extends Notifier<ScannerState> {
     return ScannerState.idle;
   }
 
-  /// Launches VisionKit scanner (or gallery import), copies originals safely,
-  /// creates thumbnails in Isolate, and saves to Drift inside a transaction.
-  /// Returns `AppSuccess<String>(documentId)` on completion.
+  /// Launches VisionKit scanner (or true PHPicker gallery import), copies originals
+  /// safely, stores `preCropImagePath` for gallery imports, cleans temporary plugin
+  /// files, builds synced thumbnails in Isolate, and saves to DB in a transaction.
   Future<AppResult<String>> captureAndSave({
     required bool fromGallery,
     String? targetDocumentId,
     String? folderId,
+    int? maxPages,
   }) async {
     if (state.isBusy) return const AppCancelled();
 
-    state = const ScannerState(
+    state = ScannerState(
       isBusy: true,
-      statusMessage: 'Đang mở trình quét...',
+      statusMessage:
+          fromGallery ? 'Đang mở Thư viện ảnh...' : 'Đang mở trình quét...',
     );
 
     try {
       final scanner = ref.read(documentScannerServiceProvider);
       final scanResult = fromGallery
-          ? await scanner.importFromGallery()
-          : await scanner.scanFromCamera();
+          ? await scanner.importFromGallery(maxPages: maxPages ?? 50)
+          : await scanner.scanFromCamera(maxPages: maxPages ?? 50);
 
       if (_disposed) return const AppCancelled();
 
@@ -87,7 +92,7 @@ class ScannerController extends Notifier<ScannerState> {
 
       final storage = ref.read(fileStorageServiceProvider);
       final repo = ref.read(documentRepositoryProvider);
-      final defaultFilter = ref.read(settingsControllerProvider).defaultFilter;
+      final settings = ref.read(settingsControllerProvider);
       final documentId = targetDocumentId ?? _uuid.v4();
       final newPages = <NewPageInput>[];
 
@@ -105,18 +110,33 @@ class ScannerController extends Notifier<ScannerState> {
           pageId: pageId,
           sourcePath: imagePaths[i],
         );
+
+        // Save immutable raw pre-crop copy so user can re-crop anytime.
+        final preCropPath = await storage.savePreCropCopy(
+          documentId: documentId,
+          pageId: pageId,
+          sourcePath: originalPath,
+        );
+
         final thumbPath = await storage.createThumbnail(
           documentId: documentId,
           pageId: pageId,
           originalPath: originalPath,
+          params: ImageProcessParams(filterType: settings.defaultFilter),
         );
+
+        // Safely clean exact plugin temp file from Documents/ root after copy.
+        if (!fromGallery) {
+          await storage.deletePluginTempFileIfSafe(imagePaths[i]);
+        }
 
         newPages.add(
           NewPageInput(
             id: pageId,
             originalImagePath: originalPath,
+            preCropImagePath: preCropPath,
             thumbnailPath: thumbPath,
-            filterType: defaultFilter,
+            filterType: settings.defaultFilter,
           ),
         );
       }
@@ -129,9 +149,11 @@ class ScannerController extends Notifier<ScannerState> {
       );
 
       if (targetDocumentId == null) {
+        final compact =
+            settings.titlePattern == TitlePatternPreset.compactScan;
         await repo.createDocumentWithPages(
           documentId: documentId,
-          title: DateFormatter.defaultDocumentTitle(),
+          title: DateFormatter.defaultDocumentTitle(DateTime.now(), compact),
           pages: newPages,
           folderId: folderId,
         );
@@ -142,15 +164,75 @@ class ScannerController extends Notifier<ScannerState> {
         );
       }
 
-      if (!_disposed) {
-        state = ScannerState.idle;
-      }
+      if (!_disposed) state = ScannerState.idle;
       return AppSuccess(documentId);
     } catch (e) {
-      if (!_disposed) {
-        state = ScannerState.idle;
-      }
+      if (!_disposed) state = ScannerState.idle;
       return AppFailure('Không thể lưu ảnh đã quét: $e', e);
+    }
+  }
+
+  /// Combines front & back ID card images into a single A4 page document.
+  Future<AppResult<String>> createIdCardDocument({
+    required Uint8List frontBytes,
+    required Uint8List backBytes,
+    String? folderId,
+    String? targetDocumentId,
+  }) async {
+    if (state.isBusy) return const AppCancelled();
+    state = const ScannerState(
+      isBusy: true,
+      statusMessage: 'Đang ghép CCCD 2 mặt lên khổ A4...',
+    );
+
+    try {
+      final combinedBytes = await PerspectiveCropService.combineIdCardAsync(
+        frontBytes: frontBytes,
+        backBytes: backBytes,
+      );
+      if (_disposed) return const AppCancelled();
+
+      final storage = ref.read(fileStorageServiceProvider);
+      final repo = ref.read(documentRepositoryProvider);
+      final documentId = targetDocumentId ?? _uuid.v4();
+      final pageId = _uuid.v4();
+
+      final originalPath = await storage.saveOriginalBytes(
+        documentId: documentId,
+        pageId: pageId,
+        bytes: combinedBytes,
+      );
+      final thumbPath = await storage.createThumbnail(
+        documentId: documentId,
+        pageId: pageId,
+        originalPath: originalPath,
+      );
+
+      final pageInput = NewPageInput(
+        id: pageId,
+        originalImagePath: originalPath,
+        thumbnailPath: thumbPath,
+      );
+
+      if (targetDocumentId == null) {
+        await repo.createDocumentWithPages(
+          documentId: documentId,
+          title: 'CCCD_${DateFormatter.defaultDocumentTitle(DateTime.now(), true)}',
+          pages: [pageInput],
+          folderId: folderId,
+        );
+      } else {
+        await repo.appendPages(
+          documentId: documentId,
+          newPages: [pageInput],
+        );
+      }
+
+      if (!_disposed) state = ScannerState.idle;
+      return AppSuccess(documentId);
+    } catch (e) {
+      if (!_disposed) state = ScannerState.idle;
+      return AppFailure('Không thể ghép ảnh CCCD 2 mặt: $e', e);
     }
   }
 }

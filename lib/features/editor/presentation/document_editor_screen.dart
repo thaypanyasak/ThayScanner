@@ -492,16 +492,13 @@ class _EditorPageTile extends StatelessWidget {
                 borderRadius: BorderRadius.circular(AppSpacing.thumbnailRadius),
                 child: ColoredBox(
                   color: colors.surfaceSubtle,
-                  child: RotatedBox(
-                    quarterTurns: page.rotationQuarterTurns,
-                    child: PlatformImage(
-                      path: page.thumbnailPath,
-                      fit: BoxFit.contain,
-                      cacheWidth: 320,
-                      errorBuilder: (_, __, ___) => Icon(
-                        Icons.broken_image_outlined,
-                        color: colors.textTertiary,
-                      ),
+                  child: PlatformImage(
+                    path: page.thumbnailPath,
+                    fit: BoxFit.contain,
+                    cacheWidth: 320,
+                    errorBuilder: (_, __, ___) => Icon(
+                      Icons.broken_image_outlined,
+                      color: colors.textTertiary,
                     ),
                   ),
                 ),

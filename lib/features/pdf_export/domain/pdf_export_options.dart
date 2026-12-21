@@ -57,6 +57,10 @@ final class PdfExportOptions {
     this.addMargin = true,
     this.showPageNumbers = false,
     this.autoOrientation = true,
+    this.watermarkEnabled = false,
+    this.watermarkText = 'BẢN SAO',
+    this.watermarkOpacity = 0.22,
+    this.watermarkFontSize = 48.0,
   });
 
   final String fileName;
@@ -65,23 +69,26 @@ final class PdfExportOptions {
   final bool addMargin;
   final bool showPageNumbers;
   final bool autoOrientation;
+  final bool watermarkEnabled;
+  final String watermarkText;
+  final double watermarkOpacity;
+  final double watermarkFontSize;
 
-  PdfExportOptions copyWith({
-    String? fileName,
-    PdfPaperSize? paperSize,
-    PdfCompressionPreset? compression,
-    bool? addMargin,
-    bool? showPageNumbers,
-    bool? autoOrientation,
-  }) {
-    return PdfExportOptions(
-      fileName: fileName ?? this.fileName,
-      paperSize: paperSize ?? this.paperSize,
-      compression: compression ?? this.compression,
-      addMargin: addMargin ?? this.addMargin,
-      showPageNumbers: showPageNumbers ?? this.showPageNumbers,
-      autoOrientation: autoOrientation ?? this.autoOrientation,
-    );
+  static const List<String> watermarkPresets = [
+    'BẢN SAO',
+    'CHỈ DÙNG ĐỐI CHIẾU',
+    'BẢO MẬT',
+  ];
+
+  /// Fast heuristic estimate for UI display before building the actual PDF.
+  int estimateBytesForPages(int pageCount) {
+    if (pageCount <= 0) return 0;
+    final perPageKb = switch (compression) {
+      PdfCompressionPreset.compact => 140,
+      PdfCompressionPreset.balanced => 310,
+      PdfCompressionPreset.high => 680,
+    };
+    return pageCount * perPageKb * 1024;
   }
 }
 

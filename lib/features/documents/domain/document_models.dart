@@ -1,6 +1,28 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/services/image_filter_service.dart';
+import '../../editor/domain/page_overlay.dart';
+
+enum DocumentSortOrder {
+  newest,
+  oldest,
+  titleAsc,
+  pageCountDesc;
+
+  String get displayName => switch (this) {
+        DocumentSortOrder.newest => 'Mới nhất',
+        DocumentSortOrder.oldest => 'Cũ nhất',
+        DocumentSortOrder.titleAsc => 'Tên A–Z',
+        DocumentSortOrder.pageCountDesc => 'Nhiều trang nhất',
+      };
+
+  static DocumentSortOrder fromName(String? value) {
+    for (final v in DocumentSortOrder.values) {
+      if (v.name == value) return v;
+    }
+    return DocumentSortOrder.newest;
+  }
+}
 
 @immutable
 final class FolderItem {
@@ -28,6 +50,7 @@ final class DocumentSummary {
     required this.coverThumbnailPath,
     required this.lastExportedPdfPath,
     required this.pageCount,
+    this.deletedAt,
   });
 
   final String id;
@@ -38,6 +61,9 @@ final class DocumentSummary {
   final String? coverThumbnailPath;
   final String? lastExportedPdfPath;
   final int pageCount;
+  final DateTime? deletedAt;
+
+  bool get isTrashed => deletedAt != null;
 }
 
 @immutable
@@ -54,19 +80,27 @@ final class DocumentPageItem {
     required this.contrast,
     required this.rotationQuarterTurns,
     required this.createdAt,
+    this.preCropImagePath,
+    this.overlaysJson,
+    this.ocrText,
   });
 
   final String id;
   final String documentId;
   final int orderIndex;
   final String originalImagePath;
+  final String? preCropImagePath;
   final String? processedImagePath;
   final String thumbnailPath;
   final DocumentFilterType filterType;
   final double brightness;
   final double contrast;
   final int rotationQuarterTurns;
+  final String? overlaysJson;
+  final String? ocrText;
   final DateTime createdAt;
+
+  List<PageOverlay> get overlays => PageOverlay.decodeList(overlaysJson);
 
   ImageProcessParams toProcessParams({
     int? maxDimension,
@@ -90,11 +124,23 @@ final class NewPageInput {
     required this.id,
     required this.originalImagePath,
     required this.thumbnailPath,
+    this.preCropImagePath,
     this.filterType = DocumentFilterType.original,
+    this.brightness = 0.0,
+    this.contrast = 1.0,
+    this.rotationQuarterTurns = 0,
+    this.overlaysJson,
+    this.ocrText,
   });
 
   final String id;
   final String originalImagePath;
+  final String? preCropImagePath;
   final String thumbnailPath;
   final DocumentFilterType filterType;
+  final double brightness;
+  final double contrast;
+  final int rotationQuarterTurns;
+  final String? overlaysJson;
+  final String? ocrText;
 }

@@ -57,26 +57,37 @@ class EditorController extends Notifier<EditorBusyState> {
         );
   }
 
+  /// Rotates +90° non-destructively and regenerates synced thumbnail from original.
   Future<void> rotatePage90(DocumentPageItem page) async {
     final nextTurns = (page.rotationQuarterTurns + 1) % 4;
+    final storage = ref.read(fileStorageServiceProvider);
+    final newThumb = await storage.createThumbnail(
+      documentId: page.documentId,
+      pageId: page.id,
+      originalPath: page.originalImagePath,
+      params: ImageProcessParams(
+        filterType: page.filterType,
+        brightness: page.brightness,
+        contrast: page.contrast,
+        rotationQuarterTurns: nextTurns,
+      ),
+    );
     await ref.read(documentRepositoryProvider).updatePageRotation(
           documentId: page.documentId,
           pageId: page.id,
           rotationQuarterTurns: nextTurns,
+          thumbnailPath: newThumb,
         );
   }
 
   Future<void> rotateMultiplePages90(List<DocumentPageItem> pages) async {
-    final repo = ref.read(documentRepositoryProvider);
     for (final page in pages) {
-      await repo.updatePageRotation(
-        documentId: page.documentId,
-        pageId: page.id,
-        rotationQuarterTurns: (page.rotationQuarterTurns + 1) % 4,
-      );
+      await rotatePage90(page);
     }
   }
 
+  /// Applies filter/brightness/contrast, caches preview in `processed/`,
+  /// and regenerates synced thumbnail from `originalImagePath` in Isolate.
   Future<String?> applyFilterToPage({
     required DocumentPageItem page,
     required DocumentFilterType filterType,
@@ -86,6 +97,15 @@ class EditorController extends Notifier<EditorBusyState> {
     final storage = ref.read(fileStorageServiceProvider);
     final filterService = ref.read(imageFilterServiceProvider);
     final repo = ref.read(documentRepositoryProvider);
+
+    final params = ImageProcessParams(
+      filterType: filterType,
+      brightness: brightness,
+      contrast: contrast,
+      rotationQuarterTurns: page.rotationQuarterTurns,
+      maxDimension: AppConstants.previewMaxDimension,
+      jpegQuality: AppConstants.previewJpegQuality,
+    );
 
     String? processedPath;
     final isOriginalDefault = filterType == DocumentFilterType.original &&
@@ -99,16 +119,16 @@ class EditorController extends Notifier<EditorBusyState> {
         pageId: page.id,
         originalPath: page.originalImagePath,
         outputDir: processedDir,
-        params: ImageProcessParams(
-          filterType: filterType,
-          brightness: brightness,
-          contrast: contrast,
-          rotationQuarterTurns: page.rotationQuarterTurns,
-          maxDimension: AppConstants.previewMaxDimension,
-          jpegQuality: AppConstants.previewJpegQuality,
-        ),
+        params: params,
       );
     }
+
+    final newThumb = await storage.createThumbnail(
+      documentId: page.documentId,
+      pageId: page.id,
+      originalPath: page.originalImagePath,
+      params: params,
+    );
 
     await repo.updatePageFilter(
       documentId: page.documentId,
@@ -117,6 +137,7 @@ class EditorController extends Notifier<EditorBusyState> {
       brightness: brightness,
       contrast: contrast,
       processedImagePath: processedPath,
+      thumbnailPath: newThumb,
     );
 
     return processedPath;
@@ -151,10 +172,74 @@ class EditorController extends Notifier<EditorBusyState> {
         );
       }
     } finally {
-      if (!_disposed) {
-        state = EditorBusyState.idle;
-      }
+      if (!_disposed) state = EditorBusyState.idle;
     }
+  }
+
+  /// Saves a manually warped image derived from `preCropImagePath`, keeping
+  /// the raw pre-crop file intact so user can re-crop again later.
+  Future<void> saveCroppedPageBytes({
+    required DocumentPageItem page,
+    required Uint8List croppedBytes,
+  }) async {
+    final storage = ref.read(fileStorageServiceProvider);
+    final repo = ref.read(documentRepositoryProvider);
+    final origPath = await storage.saveOriginalBytes(
+      documentId: page.documentId,
+      pageId: page.id,
+      bytes: croppedBytes,
+    );
+    final newThumb = await storage.createThumbnail(
+      documentId: page.documentId,
+      pageId: page.id,
+      originalPath: origPath,
+      params: page.toProcessParams(),
+    );
+    await repo.updatePageImage(
+      documentId: page.documentId,
+      pageId: page.id,
+      originalImagePath: origPath,
+      thumbnailPath: newThumb,
+      preCropImagePath: page.preCropImagePath,
+      processedImagePath: null,
+    );
+  }
+
+  /// Replaces a single page's image while preserving its exact `orderIndex`.
+  Future<void> replacePageFromPath({
+    required DocumentPageItem page,
+    required String newSourcePath,
+    required bool cleanIfPluginTemp,
+  }) async {
+    final storage = ref.read(fileStorageServiceProvider);
+    final repo = ref.read(documentRepositoryProvider);
+    final origPath = await storage.copyOriginalImage(
+      documentId: page.documentId,
+      pageId: page.id,
+      sourcePath: newSourcePath,
+    );
+    final preCropPath = await storage.savePreCropCopy(
+      documentId: page.documentId,
+      pageId: page.id,
+      sourcePath: origPath,
+    );
+    final newThumb = await storage.createThumbnail(
+      documentId: page.documentId,
+      pageId: page.id,
+      originalPath: origPath,
+      params: page.toProcessParams(),
+    );
+    if (cleanIfPluginTemp) {
+      await storage.deletePluginTempFileIfSafe(newSourcePath);
+    }
+    await repo.updatePageImage(
+      documentId: page.documentId,
+      pageId: page.id,
+      originalImagePath: origPath,
+      preCropImagePath: preCropPath,
+      thumbnailPath: newThumb,
+      processedImagePath: null,
+    );
   }
 
   Future<void> deletePage({

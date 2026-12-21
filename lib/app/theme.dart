@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
-/// Semantic color extension mirroring `docs/design/MASTER.md`.
-/// Zero hardcoded colors should appear outside this file.
+/// Soft Minimal & Cute pastel color extension mirroring `docs/design/MASTER.md`.
 @immutable
 final class AppColors extends ThemeExtension<AppColors> {
   const AppColors({
@@ -12,6 +11,8 @@ final class AppColors extends ThemeExtension<AppColors> {
     required this.onPrimaryContainer,
     required this.accent,
     required this.accentText,
+    required this.cutePink,
+    required this.cutePinkContainer,
     required this.background,
     required this.surface,
     required this.surfaceSubtle,
@@ -26,6 +27,7 @@ final class AppColors extends ThemeExtension<AppColors> {
     required this.scrim,
     required this.badgeOverlay,
     required this.previewStage,
+    required this.shadowColor,
   });
 
   final Color primary;
@@ -34,6 +36,8 @@ final class AppColors extends ThemeExtension<AppColors> {
   final Color onPrimaryContainer;
   final Color accent;
   final Color accentText;
+  final Color cutePink;
+  final Color cutePinkContainer;
   final Color background;
   final Color surface;
   final Color surfaceSubtle;
@@ -48,52 +52,67 @@ final class AppColors extends ThemeExtension<AppColors> {
   final Color scrim;
   final Color badgeOverlay;
   final Color previewStage;
+  final Color shadowColor;
 
   static const AppColors light = AppColors(
-    primary: Color(0xFF0A66C2),
+    primary: Color(0xFF5B7CFA),
     onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFFE6F1FC),
-    onPrimaryContainer: Color(0xFF084C91),
-    accent: Color(0xFF00A88F),
-    accentText: Color(0xFF007563),
-    background: Color(0xFFF6F7F9),
+    primaryContainer: Color(0xFFEEF2FF),
+    onPrimaryContainer: Color(0xFF364FC7),
+    accent: Color(0xFF34C7A9),
+    accentText: Color(0xFF158C75),
+    cutePink: Color(0xFFFF8BA7),
+    cutePinkContainer: Color(0xFFFFF0F4),
+    background: Color(0xFFF8F7F4),
     surface: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFEEF1F5),
-    border: Color(0xFFE4E7EC),
-    textPrimary: Color(0xFF101828),
-    textSecondary: Color(0xFF475467),
-    textTertiary: Color(0xFF667085),
-    danger: Color(0xFFD92D20),
-    dangerContainer: Color(0xFFFEE4E2),
-    onDangerContainer: Color(0xFFB42318),
-    warning: Color(0xFFB54708),
-    scrim: Color(0x73000000),
-    badgeOverlay: Color(0x9E101828),
-    previewStage: Color(0xFF12161E),
+    surfaceSubtle: Color(0xFFF2F1EC),
+    border: Color(0xFFECEAE4),
+    textPrimary: Color(0xFF1E2430),
+    textSecondary: Color(0xFF7A8291),
+    textTertiary: Color(0xFF8C94A3),
+    danger: Color(0xFFEF5350),
+    dangerContainer: Color(0xFFFEECEC),
+    onDangerContainer: Color(0xFFC62828),
+    warning: Color(0xFFD97706),
+    scrim: Color(0x661E2430),
+    badgeOverlay: Color(0xB31E2430),
+    previewStage: Color(0xFF151821),
+    shadowColor: Color(0x141E2430),
   );
 
   static const AppColors dark = AppColors(
-    primary: Color(0xFF4DA3FF),
-    onPrimary: Color(0xFF061E38),
-    primaryContainer: Color(0xFF122C47),
-    onPrimaryContainer: Color(0xFFA6D1FF),
-    accent: Color(0xFF2DD4BF),
-    accentText: Color(0xFF2DD4BF),
-    background: Color(0xFF0E1116),
-    surface: Color(0xFF181C24),
-    surfaceSubtle: Color(0xFF222834),
-    border: Color(0xFF2A303C),
-    textPrimary: Color(0xFFF2F4F7),
-    textSecondary: Color(0xFFA4AEC0),
-    textTertiary: Color(0xFF8893A8),
-    danger: Color(0xFFF97066),
-    dangerContainer: Color(0xFF3A1B1A),
-    onDangerContainer: Color(0xFFFDA29B),
-    warning: Color(0xFFFDB022),
+    primary: Color(0xFF8BA2FF),
+    onPrimary: Color(0xFF111834),
+    primaryContainer: Color(0xFF232B4A),
+    onPrimaryContainer: Color(0xFFD0DAFF),
+    accent: Color(0xFF56DFC4),
+    accentText: Color(0xFF56DFC4),
+    cutePink: Color(0xFFFFA6BE),
+    cutePinkContainer: Color(0xFF38222A),
+    background: Color(0xFF12141B),
+    surface: Color(0xFF1B1E28),
+    surfaceSubtle: Color(0xFF232734),
+    border: Color(0xFF2E3342),
+    textPrimary: Color(0xFFF3F4F8),
+    textSecondary: Color(0xFF9AA2B2),
+    textTertiary: Color(0xFF7D8596),
+    danger: Color(0xFFFF7B7B),
+    dangerContainer: Color(0xFF3D2024),
+    onDangerContainer: Color(0xFFFFB4B4),
+    warning: Color(0xFFFBBF24),
     scrim: Color(0x99000000),
-    badgeOverlay: Color(0xB80E1116),
-    previewStage: Color(0xFF080A0D),
+    badgeOverlay: Color(0xC212141B),
+    previewStage: Color(0xFF0A0C10),
+    shadowColor: Color(0x38000000),
   );
+
+  List<BoxShadow> get softShadow => [
+        BoxShadow(
+          color: shadowColor,
+          blurRadius: 16,
+          offset: const Offset(0, 6),
+        ),
+      ];
 
   @override
   AppColors copyWith({
@@ -103,6 +122,8 @@ final class AppColors extends ThemeExtension<AppColors> {
     Color? onPrimaryContainer,
     Color? accent,
     Color? accentText,
+    Color? cutePink,
+    Color? cutePinkContainer,
     Color? background,
     Color? surface,
     Color? surfaceSubtle,
@@ -117,6 +138,7 @@ final class AppColors extends ThemeExtension<AppColors> {
     Color? scrim,
     Color? badgeOverlay,
     Color? previewStage,
+    Color? shadowColor,
   }) {
     return AppColors(
       primary: primary ?? this.primary,
@@ -125,6 +147,8 @@ final class AppColors extends ThemeExtension<AppColors> {
       onPrimaryContainer: onPrimaryContainer ?? this.onPrimaryContainer,
       accent: accent ?? this.accent,
       accentText: accentText ?? this.accentText,
+      cutePink: cutePink ?? this.cutePink,
+      cutePinkContainer: cutePinkContainer ?? this.cutePinkContainer,
       background: background ?? this.background,
       surface: surface ?? this.surface,
       surfaceSubtle: surfaceSubtle ?? this.surfaceSubtle,
@@ -139,6 +163,7 @@ final class AppColors extends ThemeExtension<AppColors> {
       scrim: scrim ?? this.scrim,
       badgeOverlay: badgeOverlay ?? this.badgeOverlay,
       previewStage: previewStage ?? this.previewStage,
+      shadowColor: shadowColor ?? this.shadowColor,
     );
   }
 
@@ -153,6 +178,9 @@ final class AppColors extends ThemeExtension<AppColors> {
           Color.lerp(onPrimaryContainer, other.onPrimaryContainer, t)!,
       accent: Color.lerp(accent, other.accent, t)!,
       accentText: Color.lerp(accentText, other.accentText, t)!,
+      cutePink: Color.lerp(cutePink, other.cutePink, t)!,
+      cutePinkContainer:
+          Color.lerp(cutePinkContainer, other.cutePinkContainer, t)!,
       background: Color.lerp(background, other.background, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
       surfaceSubtle: Color.lerp(surfaceSubtle, other.surfaceSubtle, t)!,
@@ -168,11 +196,12 @@ final class AppColors extends ThemeExtension<AppColors> {
       scrim: Color.lerp(scrim, other.scrim, t)!,
       badgeOverlay: Color.lerp(badgeOverlay, other.badgeOverlay, t)!,
       previewStage: Color.lerp(previewStage, other.previewStage, t)!,
+      shadowColor: Color.lerp(shadowColor, other.shadowColor, t)!,
     );
   }
 }
 
-/// Spacing & radius tokens matching `docs/design/MASTER.md`.
+/// Soft rounded geometry tokens.
 final class AppSpacing {
   AppSpacing._();
 
@@ -184,21 +213,24 @@ final class AppSpacing {
   static const double xl = 24;
   static const double xxl = 32;
 
-  static const double cardRadius = 16;
-  static const double buttonRadius = 14;
-  static const double inputRadius = 12;
-  static const double thumbnailRadius = 10;
-  static const double sheetRadius = 24;
+  static const double cardRadius = 22;
+  static const double buttonRadius = 18;
+  static const double pillRadius = 999;
+  static const double inputRadius = 18;
+  static const double thumbnailRadius = 14;
+  static const double sheetRadius = 28;
   static const double minTouchTarget = 44;
 }
 
 final class AppTheme {
   AppTheme._();
 
+  static const String fontFamily = 'NotoSansThai';
+
   static ThemeData get light => _buildTheme(Brightness.light, AppColors.light);
   static ThemeData get dark => _buildTheme(Brightness.dark, AppColors.dark);
 
-  static Color parseHex(String hex, {Color fallback = const Color(0xFF0A66C2)}) {
+  static Color parseHex(String hex, {Color fallback = const Color(0xFF5B7CFA)}) {
     final cleaned = hex.replaceAll('#', '').trim();
     if (cleaned.length == 6) {
       final value = int.tryParse('FF$cleaned', radix: 16);
@@ -211,58 +243,67 @@ final class AppTheme {
   }
 
   static ThemeData _buildTheme(Brightness brightness, AppColors c) {
-    final baseText = GoogleFonts.beVietnamProTextTheme(
-      brightness == Brightness.dark
-          ? ThemeData.dark().textTheme
-          : ThemeData.light().textTheme,
-    );
+    final isDark = brightness == Brightness.dark;
+    final overlayStyle = isDark
+        ? SystemUiOverlayStyle.light.copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: c.background,
+          )
+        : SystemUiOverlayStyle.dark.copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: c.background,
+          );
 
-    final textTheme = baseText.copyWith(
-      headlineMedium: baseText.headlineMedium?.copyWith(
-        fontSize: 24,
+    // Generous line-height (1.38 - 1.45) guarantees Thai tone marks never clip.
+    final textTheme = TextTheme(
+      headlineMedium: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 23,
         fontWeight: FontWeight.w700,
-        height: 1.25,
-        letterSpacing: -0.3,
-        color: c.textPrimary,
-      ),
-      titleLarge: baseText.titleLarge?.copyWith(
-        fontSize: 18,
-        fontWeight: FontWeight.w600,
-        height: 1.3,
+        height: 1.38,
         letterSpacing: -0.2,
         color: c.textPrimary,
       ),
-      titleMedium: baseText.titleMedium?.copyWith(
-        fontSize: 15,
+      titleLarge: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 18,
         fontWeight: FontWeight.w600,
-        height: 1.35,
+        height: 1.40,
         color: c.textPrimary,
       ),
-      bodyMedium: baseText.bodyMedium?.copyWith(
+      titleMedium: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        height: 1.42,
+        color: c.textPrimary,
+      ),
+      bodyMedium: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 14,
         fontWeight: FontWeight.w400,
         height: 1.45,
         color: c.textPrimary,
       ),
-      bodySmall: baseText.bodySmall?.copyWith(
-        fontSize: 12,
+      bodySmall: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 12.5,
         fontWeight: FontWeight.w400,
-        height: 1.4,
-        letterSpacing: 0.1,
+        height: 1.42,
         color: c.textSecondary,
       ),
-      labelLarge: baseText.labelLarge?.copyWith(
+      labelLarge: TextStyle(
+        fontFamily: fontFamily,
         fontSize: 14,
         fontWeight: FontWeight.w600,
-        height: 1.2,
-        letterSpacing: 0.1,
+        height: 1.35,
         color: c.textPrimary,
       ),
-      labelSmall: baseText.labelSmall?.copyWith(
-        fontSize: 11,
+      labelSmall: TextStyle(
+        fontFamily: fontFamily,
+        fontSize: 11.5,
         fontWeight: FontWeight.w600,
-        height: 1.15,
-        letterSpacing: 0.2,
+        height: 1.35,
         color: c.textSecondary,
       ),
     );
@@ -286,6 +327,7 @@ final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
+      fontFamily: fontFamily,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: c.background,
       textTheme: textTheme,
@@ -294,8 +336,9 @@ final class AppTheme {
         backgroundColor: c.background,
         foregroundColor: c.textPrimary,
         surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: overlayStyle,
         elevation: 0,
-        scrolledUnderElevation: 0.5,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge,
         iconTheme: IconThemeData(color: c.textPrimary, size: 22),
@@ -306,7 +349,6 @@ final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-          side: BorderSide(color: c.border),
         ),
       ),
       dividerTheme: DividerThemeData(
@@ -316,29 +358,30 @@ final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: c.surfaceSubtle,
+        fillColor: c.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
+          vertical: 14,
         ),
         hintStyle: textTheme.bodyMedium?.copyWith(color: c.textTertiary),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: c.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-          borderSide: BorderSide.none,
+          borderSide: BorderSide(color: c.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
-          borderSide: BorderSide(color: c.primary, width: 1.5),
+          borderSide: BorderSide(color: c.primary, width: 1.6),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: c.primary,
           foregroundColor: c.onPrimary,
+          elevation: 0,
           minimumSize: const Size(AppSpacing.minTouchTarget, 48),
           textStyle: textTheme.labelLarge,
           shape: RoundedRectangleBorder(
@@ -390,14 +433,12 @@ final class AppTheme {
         backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: brightness == Brightness.dark
-            ? c.surfaceSubtle
-            : c.textPrimary,
+        backgroundColor: isDark ? c.surfaceSubtle : c.textPrimary,
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppSpacing.inputRadius),
@@ -408,7 +449,7 @@ final class AppTheme {
         selectedColor: c.primaryContainer,
         side: BorderSide(color: c.border),
         labelStyle: textTheme.labelLarge?.copyWith(fontSize: 13),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         shape: const StadiumBorder(),
       ),
     );

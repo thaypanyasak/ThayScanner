@@ -394,6 +394,17 @@ class $DocumentsTable extends Documents
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -403,6 +414,7 @@ class $DocumentsTable extends Documents
     updatedAt,
     coverThumbnailPath,
     lastExportedPdfPath,
+    deletedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -469,6 +481,12 @@ class $DocumentsTable extends Documents
         ),
       );
     }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -510,6 +528,10 @@ class $DocumentsTable extends Documents
         DriftSqlType.string,
         data['${effectivePrefix}last_exported_pdf_path'],
       ),
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      ),
     );
   }
 
@@ -527,6 +549,7 @@ class Document extends DataClass implements Insertable<Document> {
   final DateTime updatedAt;
   final String? coverThumbnailPath;
   final String? lastExportedPdfPath;
+  final DateTime? deletedAt;
   const Document({
     required this.id,
     required this.title,
@@ -535,6 +558,7 @@ class Document extends DataClass implements Insertable<Document> {
     required this.updatedAt,
     this.coverThumbnailPath,
     this.lastExportedPdfPath,
+    this.deletedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -551,6 +575,9 @@ class Document extends DataClass implements Insertable<Document> {
     }
     if (!nullToAbsent || lastExportedPdfPath != null) {
       map['last_exported_pdf_path'] = Variable<String>(lastExportedPdfPath);
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
     }
     return map;
   }
@@ -573,6 +600,10 @@ class Document extends DataClass implements Insertable<Document> {
           lastExportedPdfPath == null && nullToAbsent
               ? const Value.absent()
               : Value(lastExportedPdfPath),
+      deletedAt:
+          deletedAt == null && nullToAbsent
+              ? const Value.absent()
+              : Value(deletedAt),
     );
   }
 
@@ -593,6 +624,7 @@ class Document extends DataClass implements Insertable<Document> {
       lastExportedPdfPath: serializer.fromJson<String?>(
         json['lastExportedPdfPath'],
       ),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
     );
   }
   @override
@@ -606,6 +638,7 @@ class Document extends DataClass implements Insertable<Document> {
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
       'coverThumbnailPath': serializer.toJson<String?>(coverThumbnailPath),
       'lastExportedPdfPath': serializer.toJson<String?>(lastExportedPdfPath),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
     };
   }
 
@@ -617,6 +650,7 @@ class Document extends DataClass implements Insertable<Document> {
     DateTime? updatedAt,
     Value<String?> coverThumbnailPath = const Value.absent(),
     Value<String?> lastExportedPdfPath = const Value.absent(),
+    Value<DateTime?> deletedAt = const Value.absent(),
   }) => Document(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -631,6 +665,7 @@ class Document extends DataClass implements Insertable<Document> {
         lastExportedPdfPath.present
             ? lastExportedPdfPath.value
             : this.lastExportedPdfPath,
+    deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
   );
   Document copyWithCompanion(DocumentsCompanion data) {
     return Document(
@@ -647,6 +682,7 @@ class Document extends DataClass implements Insertable<Document> {
           data.lastExportedPdfPath.present
               ? data.lastExportedPdfPath.value
               : this.lastExportedPdfPath,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
     );
   }
 
@@ -659,7 +695,8 @@ class Document extends DataClass implements Insertable<Document> {
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('coverThumbnailPath: $coverThumbnailPath, ')
-          ..write('lastExportedPdfPath: $lastExportedPdfPath')
+          ..write('lastExportedPdfPath: $lastExportedPdfPath, ')
+          ..write('deletedAt: $deletedAt')
           ..write(')'))
         .toString();
   }
@@ -673,6 +710,7 @@ class Document extends DataClass implements Insertable<Document> {
     updatedAt,
     coverThumbnailPath,
     lastExportedPdfPath,
+    deletedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -684,7 +722,8 @@ class Document extends DataClass implements Insertable<Document> {
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
           other.coverThumbnailPath == this.coverThumbnailPath &&
-          other.lastExportedPdfPath == this.lastExportedPdfPath);
+          other.lastExportedPdfPath == this.lastExportedPdfPath &&
+          other.deletedAt == this.deletedAt);
 }
 
 class DocumentsCompanion extends UpdateCompanion<Document> {
@@ -695,6 +734,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
   final Value<DateTime> updatedAt;
   final Value<String?> coverThumbnailPath;
   final Value<String?> lastExportedPdfPath;
+  final Value<DateTime?> deletedAt;
   final Value<int> rowid;
   const DocumentsCompanion({
     this.id = const Value.absent(),
@@ -704,6 +744,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     this.updatedAt = const Value.absent(),
     this.coverThumbnailPath = const Value.absent(),
     this.lastExportedPdfPath = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DocumentsCompanion.insert({
@@ -714,6 +755,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     required DateTime updatedAt,
     this.coverThumbnailPath = const Value.absent(),
     this.lastExportedPdfPath = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        title = Value(title),
@@ -727,6 +769,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     Expression<DateTime>? updatedAt,
     Expression<String>? coverThumbnailPath,
     Expression<String>? lastExportedPdfPath,
+    Expression<DateTime>? deletedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -739,6 +782,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
         'cover_thumbnail_path': coverThumbnailPath,
       if (lastExportedPdfPath != null)
         'last_exported_pdf_path': lastExportedPdfPath,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -751,6 +795,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
     Value<DateTime>? updatedAt,
     Value<String?>? coverThumbnailPath,
     Value<String?>? lastExportedPdfPath,
+    Value<DateTime?>? deletedAt,
     Value<int>? rowid,
   }) {
     return DocumentsCompanion(
@@ -761,6 +806,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
       updatedAt: updatedAt ?? this.updatedAt,
       coverThumbnailPath: coverThumbnailPath ?? this.coverThumbnailPath,
       lastExportedPdfPath: lastExportedPdfPath ?? this.lastExportedPdfPath,
+      deletedAt: deletedAt ?? this.deletedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -791,6 +837,9 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
         lastExportedPdfPath.value,
       );
     }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -807,6 +856,7 @@ class DocumentsCompanion extends UpdateCompanion<Document> {
           ..write('updatedAt: $updatedAt, ')
           ..write('coverThumbnailPath: $coverThumbnailPath, ')
           ..write('lastExportedPdfPath: $lastExportedPdfPath, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -865,6 +915,17 @@ class $DocumentPagesTable extends DocumentPages
         type: DriftSqlType.string,
         requiredDuringInsert: true,
       );
+  static const VerificationMeta _preCropImagePathMeta = const VerificationMeta(
+    'preCropImagePath',
+  );
+  @override
+  late final GeneratedColumn<String> preCropImagePath = GeneratedColumn<String>(
+    'pre_crop_image_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _processedImagePathMeta =
       const VerificationMeta('processedImagePath');
   @override
@@ -934,6 +995,28 @@ class $DocumentPagesTable extends DocumentPages
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _overlaysJsonMeta = const VerificationMeta(
+    'overlaysJson',
+  );
+  @override
+  late final GeneratedColumn<String> overlaysJson = GeneratedColumn<String>(
+    'overlays_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ocrTextMeta = const VerificationMeta(
+    'ocrText',
+  );
+  @override
+  late final GeneratedColumn<String> ocrText = GeneratedColumn<String>(
+    'ocr_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -951,12 +1034,15 @@ class $DocumentPagesTable extends DocumentPages
     documentId,
     orderIndex,
     originalImagePath,
+    preCropImagePath,
     processedImagePath,
     thumbnailPath,
     filterType,
     brightness,
     contrast,
     rotationQuarterTurns,
+    overlaysJson,
+    ocrText,
     createdAt,
   ];
   @override
@@ -1002,6 +1088,15 @@ class $DocumentPagesTable extends DocumentPages
       );
     } else if (isInserting) {
       context.missing(_originalImagePathMeta);
+    }
+    if (data.containsKey('pre_crop_image_path')) {
+      context.handle(
+        _preCropImagePathMeta,
+        preCropImagePath.isAcceptableOrUnknown(
+          data['pre_crop_image_path']!,
+          _preCropImagePathMeta,
+        ),
+      );
     }
     if (data.containsKey('processed_image_path')) {
       context.handle(
@@ -1050,6 +1145,21 @@ class $DocumentPagesTable extends DocumentPages
         ),
       );
     }
+    if (data.containsKey('overlays_json')) {
+      context.handle(
+        _overlaysJsonMeta,
+        overlaysJson.isAcceptableOrUnknown(
+          data['overlays_json']!,
+          _overlaysJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('ocr_text')) {
+      context.handle(
+        _ocrTextMeta,
+        ocrText.isAcceptableOrUnknown(data['ocr_text']!, _ocrTextMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1087,6 +1197,10 @@ class $DocumentPagesTable extends DocumentPages
             DriftSqlType.string,
             data['${effectivePrefix}original_image_path'],
           )!,
+      preCropImagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pre_crop_image_path'],
+      ),
       processedImagePath: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}processed_image_path'],
@@ -1116,6 +1230,14 @@ class $DocumentPagesTable extends DocumentPages
             DriftSqlType.int,
             data['${effectivePrefix}rotation_quarter_turns'],
           )!,
+      overlaysJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}overlays_json'],
+      ),
+      ocrText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ocr_text'],
+      ),
       createdAt:
           attachedDatabase.typeMapping.read(
             DriftSqlType.dateTime,
@@ -1135,24 +1257,30 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
   final String documentId;
   final int orderIndex;
   final String originalImagePath;
+  final String? preCropImagePath;
   final String? processedImagePath;
   final String thumbnailPath;
   final String filterType;
   final double brightness;
   final double contrast;
   final int rotationQuarterTurns;
+  final String? overlaysJson;
+  final String? ocrText;
   final DateTime createdAt;
   const DocumentPage({
     required this.id,
     required this.documentId,
     required this.orderIndex,
     required this.originalImagePath,
+    this.preCropImagePath,
     this.processedImagePath,
     required this.thumbnailPath,
     required this.filterType,
     required this.brightness,
     required this.contrast,
     required this.rotationQuarterTurns,
+    this.overlaysJson,
+    this.ocrText,
     required this.createdAt,
   });
   @override
@@ -1162,6 +1290,9 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
     map['document_id'] = Variable<String>(documentId);
     map['order_index'] = Variable<int>(orderIndex);
     map['original_image_path'] = Variable<String>(originalImagePath);
+    if (!nullToAbsent || preCropImagePath != null) {
+      map['pre_crop_image_path'] = Variable<String>(preCropImagePath);
+    }
     if (!nullToAbsent || processedImagePath != null) {
       map['processed_image_path'] = Variable<String>(processedImagePath);
     }
@@ -1170,6 +1301,12 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
     map['brightness'] = Variable<double>(brightness);
     map['contrast'] = Variable<double>(contrast);
     map['rotation_quarter_turns'] = Variable<int>(rotationQuarterTurns);
+    if (!nullToAbsent || overlaysJson != null) {
+      map['overlays_json'] = Variable<String>(overlaysJson);
+    }
+    if (!nullToAbsent || ocrText != null) {
+      map['ocr_text'] = Variable<String>(ocrText);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -1180,6 +1317,10 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
       documentId: Value(documentId),
       orderIndex: Value(orderIndex),
       originalImagePath: Value(originalImagePath),
+      preCropImagePath:
+          preCropImagePath == null && nullToAbsent
+              ? const Value.absent()
+              : Value(preCropImagePath),
       processedImagePath:
           processedImagePath == null && nullToAbsent
               ? const Value.absent()
@@ -1189,6 +1330,14 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
       brightness: Value(brightness),
       contrast: Value(contrast),
       rotationQuarterTurns: Value(rotationQuarterTurns),
+      overlaysJson:
+          overlaysJson == null && nullToAbsent
+              ? const Value.absent()
+              : Value(overlaysJson),
+      ocrText:
+          ocrText == null && nullToAbsent
+              ? const Value.absent()
+              : Value(ocrText),
       createdAt: Value(createdAt),
     );
   }
@@ -1203,6 +1352,7 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
       documentId: serializer.fromJson<String>(json['documentId']),
       orderIndex: serializer.fromJson<int>(json['orderIndex']),
       originalImagePath: serializer.fromJson<String>(json['originalImagePath']),
+      preCropImagePath: serializer.fromJson<String?>(json['preCropImagePath']),
       processedImagePath: serializer.fromJson<String?>(
         json['processedImagePath'],
       ),
@@ -1213,6 +1363,8 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
       rotationQuarterTurns: serializer.fromJson<int>(
         json['rotationQuarterTurns'],
       ),
+      overlaysJson: serializer.fromJson<String?>(json['overlaysJson']),
+      ocrText: serializer.fromJson<String?>(json['ocrText']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1224,12 +1376,15 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
       'documentId': serializer.toJson<String>(documentId),
       'orderIndex': serializer.toJson<int>(orderIndex),
       'originalImagePath': serializer.toJson<String>(originalImagePath),
+      'preCropImagePath': serializer.toJson<String?>(preCropImagePath),
       'processedImagePath': serializer.toJson<String?>(processedImagePath),
       'thumbnailPath': serializer.toJson<String>(thumbnailPath),
       'filterType': serializer.toJson<String>(filterType),
       'brightness': serializer.toJson<double>(brightness),
       'contrast': serializer.toJson<double>(contrast),
       'rotationQuarterTurns': serializer.toJson<int>(rotationQuarterTurns),
+      'overlaysJson': serializer.toJson<String?>(overlaysJson),
+      'ocrText': serializer.toJson<String?>(ocrText),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1239,18 +1394,25 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
     String? documentId,
     int? orderIndex,
     String? originalImagePath,
+    Value<String?> preCropImagePath = const Value.absent(),
     Value<String?> processedImagePath = const Value.absent(),
     String? thumbnailPath,
     String? filterType,
     double? brightness,
     double? contrast,
     int? rotationQuarterTurns,
+    Value<String?> overlaysJson = const Value.absent(),
+    Value<String?> ocrText = const Value.absent(),
     DateTime? createdAt,
   }) => DocumentPage(
     id: id ?? this.id,
     documentId: documentId ?? this.documentId,
     orderIndex: orderIndex ?? this.orderIndex,
     originalImagePath: originalImagePath ?? this.originalImagePath,
+    preCropImagePath:
+        preCropImagePath.present
+            ? preCropImagePath.value
+            : this.preCropImagePath,
     processedImagePath:
         processedImagePath.present
             ? processedImagePath.value
@@ -1260,6 +1422,8 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
     brightness: brightness ?? this.brightness,
     contrast: contrast ?? this.contrast,
     rotationQuarterTurns: rotationQuarterTurns ?? this.rotationQuarterTurns,
+    overlaysJson: overlaysJson.present ? overlaysJson.value : this.overlaysJson,
+    ocrText: ocrText.present ? ocrText.value : this.ocrText,
     createdAt: createdAt ?? this.createdAt,
   );
   DocumentPage copyWithCompanion(DocumentPagesCompanion data) {
@@ -1273,6 +1437,10 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
           data.originalImagePath.present
               ? data.originalImagePath.value
               : this.originalImagePath,
+      preCropImagePath:
+          data.preCropImagePath.present
+              ? data.preCropImagePath.value
+              : this.preCropImagePath,
       processedImagePath:
           data.processedImagePath.present
               ? data.processedImagePath.value
@@ -1290,6 +1458,11 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
           data.rotationQuarterTurns.present
               ? data.rotationQuarterTurns.value
               : this.rotationQuarterTurns,
+      overlaysJson:
+          data.overlaysJson.present
+              ? data.overlaysJson.value
+              : this.overlaysJson,
+      ocrText: data.ocrText.present ? data.ocrText.value : this.ocrText,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -1301,12 +1474,15 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
           ..write('documentId: $documentId, ')
           ..write('orderIndex: $orderIndex, ')
           ..write('originalImagePath: $originalImagePath, ')
+          ..write('preCropImagePath: $preCropImagePath, ')
           ..write('processedImagePath: $processedImagePath, ')
           ..write('thumbnailPath: $thumbnailPath, ')
           ..write('filterType: $filterType, ')
           ..write('brightness: $brightness, ')
           ..write('contrast: $contrast, ')
           ..write('rotationQuarterTurns: $rotationQuarterTurns, ')
+          ..write('overlaysJson: $overlaysJson, ')
+          ..write('ocrText: $ocrText, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1318,12 +1494,15 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
     documentId,
     orderIndex,
     originalImagePath,
+    preCropImagePath,
     processedImagePath,
     thumbnailPath,
     filterType,
     brightness,
     contrast,
     rotationQuarterTurns,
+    overlaysJson,
+    ocrText,
     createdAt,
   );
   @override
@@ -1334,12 +1513,15 @@ class DocumentPage extends DataClass implements Insertable<DocumentPage> {
           other.documentId == this.documentId &&
           other.orderIndex == this.orderIndex &&
           other.originalImagePath == this.originalImagePath &&
+          other.preCropImagePath == this.preCropImagePath &&
           other.processedImagePath == this.processedImagePath &&
           other.thumbnailPath == this.thumbnailPath &&
           other.filterType == this.filterType &&
           other.brightness == this.brightness &&
           other.contrast == this.contrast &&
           other.rotationQuarterTurns == this.rotationQuarterTurns &&
+          other.overlaysJson == this.overlaysJson &&
+          other.ocrText == this.ocrText &&
           other.createdAt == this.createdAt);
 }
 
@@ -1348,12 +1530,15 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
   final Value<String> documentId;
   final Value<int> orderIndex;
   final Value<String> originalImagePath;
+  final Value<String?> preCropImagePath;
   final Value<String?> processedImagePath;
   final Value<String> thumbnailPath;
   final Value<String> filterType;
   final Value<double> brightness;
   final Value<double> contrast;
   final Value<int> rotationQuarterTurns;
+  final Value<String?> overlaysJson;
+  final Value<String?> ocrText;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
   const DocumentPagesCompanion({
@@ -1361,12 +1546,15 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
     this.documentId = const Value.absent(),
     this.orderIndex = const Value.absent(),
     this.originalImagePath = const Value.absent(),
+    this.preCropImagePath = const Value.absent(),
     this.processedImagePath = const Value.absent(),
     this.thumbnailPath = const Value.absent(),
     this.filterType = const Value.absent(),
     this.brightness = const Value.absent(),
     this.contrast = const Value.absent(),
     this.rotationQuarterTurns = const Value.absent(),
+    this.overlaysJson = const Value.absent(),
+    this.ocrText = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1375,12 +1563,15 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
     required String documentId,
     required int orderIndex,
     required String originalImagePath,
+    this.preCropImagePath = const Value.absent(),
     this.processedImagePath = const Value.absent(),
     required String thumbnailPath,
     this.filterType = const Value.absent(),
     this.brightness = const Value.absent(),
     this.contrast = const Value.absent(),
     this.rotationQuarterTurns = const Value.absent(),
+    this.overlaysJson = const Value.absent(),
+    this.ocrText = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1394,12 +1585,15 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
     Expression<String>? documentId,
     Expression<int>? orderIndex,
     Expression<String>? originalImagePath,
+    Expression<String>? preCropImagePath,
     Expression<String>? processedImagePath,
     Expression<String>? thumbnailPath,
     Expression<String>? filterType,
     Expression<double>? brightness,
     Expression<double>? contrast,
     Expression<int>? rotationQuarterTurns,
+    Expression<String>? overlaysJson,
+    Expression<String>? ocrText,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
   }) {
@@ -1408,6 +1602,7 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
       if (documentId != null) 'document_id': documentId,
       if (orderIndex != null) 'order_index': orderIndex,
       if (originalImagePath != null) 'original_image_path': originalImagePath,
+      if (preCropImagePath != null) 'pre_crop_image_path': preCropImagePath,
       if (processedImagePath != null)
         'processed_image_path': processedImagePath,
       if (thumbnailPath != null) 'thumbnail_path': thumbnailPath,
@@ -1416,6 +1611,8 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
       if (contrast != null) 'contrast': contrast,
       if (rotationQuarterTurns != null)
         'rotation_quarter_turns': rotationQuarterTurns,
+      if (overlaysJson != null) 'overlays_json': overlaysJson,
+      if (ocrText != null) 'ocr_text': ocrText,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1426,12 +1623,15 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
     Value<String>? documentId,
     Value<int>? orderIndex,
     Value<String>? originalImagePath,
+    Value<String?>? preCropImagePath,
     Value<String?>? processedImagePath,
     Value<String>? thumbnailPath,
     Value<String>? filterType,
     Value<double>? brightness,
     Value<double>? contrast,
     Value<int>? rotationQuarterTurns,
+    Value<String?>? overlaysJson,
+    Value<String?>? ocrText,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
   }) {
@@ -1440,12 +1640,15 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
       documentId: documentId ?? this.documentId,
       orderIndex: orderIndex ?? this.orderIndex,
       originalImagePath: originalImagePath ?? this.originalImagePath,
+      preCropImagePath: preCropImagePath ?? this.preCropImagePath,
       processedImagePath: processedImagePath ?? this.processedImagePath,
       thumbnailPath: thumbnailPath ?? this.thumbnailPath,
       filterType: filterType ?? this.filterType,
       brightness: brightness ?? this.brightness,
       contrast: contrast ?? this.contrast,
       rotationQuarterTurns: rotationQuarterTurns ?? this.rotationQuarterTurns,
+      overlaysJson: overlaysJson ?? this.overlaysJson,
+      ocrText: ocrText ?? this.ocrText,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1466,6 +1669,9 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
     if (originalImagePath.present) {
       map['original_image_path'] = Variable<String>(originalImagePath.value);
     }
+    if (preCropImagePath.present) {
+      map['pre_crop_image_path'] = Variable<String>(preCropImagePath.value);
+    }
     if (processedImagePath.present) {
       map['processed_image_path'] = Variable<String>(processedImagePath.value);
     }
@@ -1484,6 +1690,12 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
     if (rotationQuarterTurns.present) {
       map['rotation_quarter_turns'] = Variable<int>(rotationQuarterTurns.value);
     }
+    if (overlaysJson.present) {
+      map['overlays_json'] = Variable<String>(overlaysJson.value);
+    }
+    if (ocrText.present) {
+      map['ocr_text'] = Variable<String>(ocrText.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1500,12 +1712,15 @@ class DocumentPagesCompanion extends UpdateCompanion<DocumentPage> {
           ..write('documentId: $documentId, ')
           ..write('orderIndex: $orderIndex, ')
           ..write('originalImagePath: $originalImagePath, ')
+          ..write('preCropImagePath: $preCropImagePath, ')
           ..write('processedImagePath: $processedImagePath, ')
           ..write('thumbnailPath: $thumbnailPath, ')
           ..write('filterType: $filterType, ')
           ..write('brightness: $brightness, ')
           ..write('contrast: $contrast, ')
           ..write('rotationQuarterTurns: $rotationQuarterTurns, ')
+          ..write('overlaysJson: $overlaysJson, ')
+          ..write('ocrText: $ocrText, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -1839,6 +2054,7 @@ typedef $$DocumentsTableCreateCompanionBuilder =
       required DateTime updatedAt,
       Value<String?> coverThumbnailPath,
       Value<String?> lastExportedPdfPath,
+      Value<DateTime?> deletedAt,
       Value<int> rowid,
     });
 typedef $$DocumentsTableUpdateCompanionBuilder =
@@ -1850,6 +2066,7 @@ typedef $$DocumentsTableUpdateCompanionBuilder =
       Value<DateTime> updatedAt,
       Value<String?> coverThumbnailPath,
       Value<String?> lastExportedPdfPath,
+      Value<DateTime?> deletedAt,
       Value<int> rowid,
     });
 
@@ -1932,6 +2149,11 @@ class $$DocumentsTableFilterComposer
 
   ColumnFilters<String> get lastExportedPdfPath => $composableBuilder(
     column: $table.lastExportedPdfPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2023,6 +2245,11 @@ class $$DocumentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$FoldersTableOrderingComposer get folderId {
     final $$FoldersTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -2077,6 +2304,9 @@ class $$DocumentsTableAnnotationComposer
     column: $table.lastExportedPdfPath,
     builder: (column) => column,
   );
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
 
   $$FoldersTableAnnotationComposer get folderId {
     final $$FoldersTableAnnotationComposer composer = $composerBuilder(
@@ -2162,6 +2392,7 @@ class $$DocumentsTableTableManager
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<String?> coverThumbnailPath = const Value.absent(),
                 Value<String?> lastExportedPdfPath = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DocumentsCompanion(
                 id: id,
@@ -2171,6 +2402,7 @@ class $$DocumentsTableTableManager
                 updatedAt: updatedAt,
                 coverThumbnailPath: coverThumbnailPath,
                 lastExportedPdfPath: lastExportedPdfPath,
+                deletedAt: deletedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2182,6 +2414,7 @@ class $$DocumentsTableTableManager
                 required DateTime updatedAt,
                 Value<String?> coverThumbnailPath = const Value.absent(),
                 Value<String?> lastExportedPdfPath = const Value.absent(),
+                Value<DateTime?> deletedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DocumentsCompanion.insert(
                 id: id,
@@ -2191,6 +2424,7 @@ class $$DocumentsTableTableManager
                 updatedAt: updatedAt,
                 coverThumbnailPath: coverThumbnailPath,
                 lastExportedPdfPath: lastExportedPdfPath,
+                deletedAt: deletedAt,
                 rowid: rowid,
               ),
           withReferenceMapper:
@@ -2296,12 +2530,15 @@ typedef $$DocumentPagesTableCreateCompanionBuilder =
       required String documentId,
       required int orderIndex,
       required String originalImagePath,
+      Value<String?> preCropImagePath,
       Value<String?> processedImagePath,
       required String thumbnailPath,
       Value<String> filterType,
       Value<double> brightness,
       Value<double> contrast,
       Value<int> rotationQuarterTurns,
+      Value<String?> overlaysJson,
+      Value<String?> ocrText,
       required DateTime createdAt,
       Value<int> rowid,
     });
@@ -2311,12 +2548,15 @@ typedef $$DocumentPagesTableUpdateCompanionBuilder =
       Value<String> documentId,
       Value<int> orderIndex,
       Value<String> originalImagePath,
+      Value<String?> preCropImagePath,
       Value<String?> processedImagePath,
       Value<String> thumbnailPath,
       Value<String> filterType,
       Value<double> brightness,
       Value<double> contrast,
       Value<int> rotationQuarterTurns,
+      Value<String?> overlaysJson,
+      Value<String?> ocrText,
       Value<DateTime> createdAt,
       Value<int> rowid,
     });
@@ -2373,6 +2613,11 @@ class $$DocumentPagesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get preCropImagePath => $composableBuilder(
+    column: $table.preCropImagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get processedImagePath => $composableBuilder(
     column: $table.processedImagePath,
     builder: (column) => ColumnFilters(column),
@@ -2400,6 +2645,16 @@ class $$DocumentPagesTableFilterComposer
 
   ColumnFilters<int> get rotationQuarterTurns => $composableBuilder(
     column: $table.rotationQuarterTurns,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get overlaysJson => $composableBuilder(
+    column: $table.overlaysJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ocrText => $composableBuilder(
+    column: $table.ocrText,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2456,6 +2711,11 @@ class $$DocumentPagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get preCropImagePath => $composableBuilder(
+    column: $table.preCropImagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get processedImagePath => $composableBuilder(
     column: $table.processedImagePath,
     builder: (column) => ColumnOrderings(column),
@@ -2483,6 +2743,16 @@ class $$DocumentPagesTableOrderingComposer
 
   ColumnOrderings<int> get rotationQuarterTurns => $composableBuilder(
     column: $table.rotationQuarterTurns,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get overlaysJson => $composableBuilder(
+    column: $table.overlaysJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ocrText => $composableBuilder(
+    column: $table.ocrText,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -2537,6 +2807,11 @@ class $$DocumentPagesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get preCropImagePath => $composableBuilder(
+    column: $table.preCropImagePath,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get processedImagePath => $composableBuilder(
     column: $table.processedImagePath,
     builder: (column) => column,
@@ -2564,6 +2839,14 @@ class $$DocumentPagesTableAnnotationComposer
     column: $table.rotationQuarterTurns,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get overlaysJson => $composableBuilder(
+    column: $table.overlaysJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get ocrText =>
+      $composableBuilder(column: $table.ocrText, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -2628,12 +2911,15 @@ class $$DocumentPagesTableTableManager
                 Value<String> documentId = const Value.absent(),
                 Value<int> orderIndex = const Value.absent(),
                 Value<String> originalImagePath = const Value.absent(),
+                Value<String?> preCropImagePath = const Value.absent(),
                 Value<String?> processedImagePath = const Value.absent(),
                 Value<String> thumbnailPath = const Value.absent(),
                 Value<String> filterType = const Value.absent(),
                 Value<double> brightness = const Value.absent(),
                 Value<double> contrast = const Value.absent(),
                 Value<int> rotationQuarterTurns = const Value.absent(),
+                Value<String?> overlaysJson = const Value.absent(),
+                Value<String?> ocrText = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DocumentPagesCompanion(
@@ -2641,12 +2927,15 @@ class $$DocumentPagesTableTableManager
                 documentId: documentId,
                 orderIndex: orderIndex,
                 originalImagePath: originalImagePath,
+                preCropImagePath: preCropImagePath,
                 processedImagePath: processedImagePath,
                 thumbnailPath: thumbnailPath,
                 filterType: filterType,
                 brightness: brightness,
                 contrast: contrast,
                 rotationQuarterTurns: rotationQuarterTurns,
+                overlaysJson: overlaysJson,
+                ocrText: ocrText,
                 createdAt: createdAt,
                 rowid: rowid,
               ),
@@ -2656,12 +2945,15 @@ class $$DocumentPagesTableTableManager
                 required String documentId,
                 required int orderIndex,
                 required String originalImagePath,
+                Value<String?> preCropImagePath = const Value.absent(),
                 Value<String?> processedImagePath = const Value.absent(),
                 required String thumbnailPath,
                 Value<String> filterType = const Value.absent(),
                 Value<double> brightness = const Value.absent(),
                 Value<double> contrast = const Value.absent(),
                 Value<int> rotationQuarterTurns = const Value.absent(),
+                Value<String?> overlaysJson = const Value.absent(),
+                Value<String?> ocrText = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
               }) => DocumentPagesCompanion.insert(
@@ -2669,12 +2961,15 @@ class $$DocumentPagesTableTableManager
                 documentId: documentId,
                 orderIndex: orderIndex,
                 originalImagePath: originalImagePath,
+                preCropImagePath: preCropImagePath,
                 processedImagePath: processedImagePath,
                 thumbnailPath: thumbnailPath,
                 filterType: filterType,
                 brightness: brightness,
                 contrast: contrast,
                 rotationQuarterTurns: rotationQuarterTurns,
+                overlaysJson: overlaysJson,
+                ocrText: ocrText,
                 createdAt: createdAt,
                 rowid: rowid,
               ),

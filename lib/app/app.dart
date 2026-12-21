@@ -3,15 +3,73 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/services/app_lock_service.dart';
+import '../core/services/core_providers.dart';
 import '../features/settings/application/settings_controller.dart';
 import 'router.dart';
 import 'theme.dart';
 
-class SmartScanApp extends ConsumerWidget {
+class SmartScanApp extends ConsumerStatefulWidget {
   const SmartScanApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SmartScanApp> createState() => _SmartScanAppState();
+}
+
+class _SmartScanAppState extends ConsumerState<SmartScanApp>
+    with WidgetsBindingObserver {
+  final AppLockService _lockService = AppLockService();
+  bool _locked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _runStartupMaintenance();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _runStartupMaintenance() async {
+    // Auto-purge trash older than 30 days on app startup.
+    try {
+      await ref.read(documentRepositoryProvider).purgeExpiredTrash();
+    } catch (_) {
+      // Ignore startup cleanup error.
+    }
+
+    final lockEnabled = ref.read(settingsControllerProvider).appLockEnabled;
+    if (lockEnabled) {
+      setState(() => _locked = true);
+      await _unlock();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final lockEnabled = ref.read(settingsControllerProvider).appLockEnabled;
+    if (!lockEnabled) return;
+    if (state == AppLifecycleState.paused) {
+      setState(() => _locked = true);
+    } else if (state == AppLifecycleState.resumed && _locked) {
+      _unlock();
+    }
+  }
+
+  Future<void> _unlock() async {
+    final ok = await _lockService.authenticate();
+    if (!mounted) return;
+    if (ok) {
+      setState(() => _locked = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(
       settingsControllerProvider.select((s) => s.themeMode),
@@ -34,6 +92,43 @@ class SmartScanApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: (context, child) {
+        if (!_locked) return child ?? const SizedBox.shrink();
+        final colors = context.colors;
+        return Stack(
+          children: [
+            child ?? const SizedBox.shrink(),
+            Positioned.fill(
+              child: ColoredBox(
+                color: colors.background,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.lock_rounded,
+                        size: 56,
+                        color: colors.primary,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'SmartScan đang khóa',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        onPressed: _unlock,
+                        icon: const Icon(Icons.fingerprint_rounded),
+                        label: const Text('Mở khóa'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

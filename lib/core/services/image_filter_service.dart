@@ -6,8 +6,9 @@ import 'package:image/image.dart' as img;
 import '../constants/app_constants.dart';
 import 'file_storage_service.dart';
 import 'isolate_runner.dart';
+import 'native_image_bridge.dart';
 
-/// Five CamScanner-style document enhancement modes.
+/// Five CamScanner-style document enhancement modes (Thai UI labels).
 enum DocumentFilterType {
   original,
   magicColor,
@@ -16,11 +17,11 @@ enum DocumentFilterType {
   blackWhite;
 
   String get displayName => switch (this) {
-        DocumentFilterType.original => 'Gốc',
-        DocumentFilterType.magicColor => 'Màu nét',
-        DocumentFilterType.lighten => 'Làm sáng',
-        DocumentFilterType.grayscale => 'Xám',
-        DocumentFilterType.blackWhite => 'Trắng đen',
+        DocumentFilterType.original => 'ต้นฉบับ',
+        DocumentFilterType.magicColor => 'สีคมชัด',
+        DocumentFilterType.lighten => 'สว่างขึ้น',
+        DocumentFilterType.grayscale => 'ขาวเทา',
+        DocumentFilterType.blackWhite => 'ขาวดำ',
       };
 
   static DocumentFilterType fromName(String? value) {
@@ -37,6 +38,7 @@ final class ImageProcessParams {
     this.filterType = DocumentFilterType.original,
     this.brightness = 0.0,
     this.contrast = 1.0,
+    this.sharpness = 0.25,
     this.rotationQuarterTurns = 0,
     this.maxDimension,
     this.jpegQuality = AppConstants.previewJpegQuality,
@@ -45,6 +47,7 @@ final class ImageProcessParams {
   final DocumentFilterType filterType;
   final double brightness;
   final double contrast;
+  final double sharpness;
   final int rotationQuarterTurns;
   final int? maxDimension;
   final int jpegQuality;
@@ -54,13 +57,15 @@ final class ImageProcessParams {
   String cacheKey(String pageId) {
     final bKey = (brightness * 100).round();
     final cKey = (contrast * 100).round();
+    final sKey = (sharpness * 100).round();
     final dKey = maxDimension ?? 0;
-    return '${pageId}_${filterType.name}_b${bKey}_c${cKey}_r${normalizedTurns}_d${dKey}_q$jpegQuality.jpg';
+    return '${pageId}_${filterType.name}_b${bKey}_c${cKey}_s${sKey}_r${normalizedTurns}_d${dKey}_q$jpegQuality.jpg';
   }
 }
 
-/// Pure-Dart image filter engine running in `Isolate.run` on native platforms
-/// and asynchronously on Web.
+/// Hybrid image filter engine:
+/// - On **iOS**: calls native Swift **Core Image (Metal GPU)** with Illumination Normalization.
+/// - On **Android / Web / Unit tests**: falls back cleanly to pure-Dart Isolate engine.
 class ImageFilterService {
   const ImageFilterService();
 
@@ -77,6 +82,25 @@ class ImageFilterService {
       return outPath;
     }
 
+    // Fast path: iOS Metal GPU Core Image pipeline.
+    if (NativeImageBridge.isSupported && !originalPath.startsWith('mem://')) {
+      final nativeBytes = await NativeImageBridge.processImageNative(
+        inputPath: originalPath,
+        outputPath: outPath,
+        filterType: params.filterType.name,
+        brightness: params.brightness,
+        contrast: params.contrast,
+        sharpness: params.sharpness,
+        rotationQuarterTurns: params.normalizedTurns,
+        maxDimension: params.maxDimension ?? 0,
+        jpegQuality: params.jpegQuality,
+      );
+      if (nativeBytes != null && nativeBytes.isNotEmpty) {
+        return outPath;
+      }
+    }
+
+    // Pure-Dart Isolate fallback (Android / Web / tests).
     final rawBytes = await FileStorageService.readBytes(originalPath);
     final processed = await runHeavyJob(
       () => processImageBytes(rawBytes, params),
@@ -85,10 +109,35 @@ class ImageFilterService {
     return outPath;
   }
 
+  /// Fast parallel thumbnail strip generator (`~220px`) for the 5 filter chips.
   Future<Map<DocumentFilterType, Uint8List>> buildFilterStripPreviews({
     required String originalPath,
     required int rotationQuarterTurns,
   }) async {
+    if (NativeImageBridge.isSupported && !originalPath.startsWith('mem://')) {
+      final futures = DocumentFilterType.values.map((filter) async {
+        final bytes = await NativeImageBridge.processImageNative(
+          inputPath: originalPath,
+          filterType: filter.name,
+          brightness: 0.0,
+          contrast: 1.0,
+          sharpness: 0.25,
+          rotationQuarterTurns: ((rotationQuarterTurns % 4) + 4) % 4,
+          maxDimension: 220,
+          jpegQuality: 74,
+        );
+        return MapEntry(filter, bytes);
+      });
+      final entries = await Future.wait(futures);
+      final map = <DocumentFilterType, Uint8List>{};
+      for (final e in entries) {
+        if (e.value != null) map[e.key] = e.value!;
+      }
+      if (map.length == DocumentFilterType.values.length) {
+        return map;
+      }
+    }
+
     final rawBytes = await FileStorageService.readBytes(originalPath);
     return runHeavyJob(() {
       final result = <DocumentFilterType, Uint8List>{};
@@ -98,7 +147,7 @@ class ImageFilterService {
           ImageProcessParams(
             filterType: filter,
             rotationQuarterTurns: rotationQuarterTurns,
-            maxDimension: AppConstants.filterPreviewMaxDimension,
+            maxDimension: 180,
             jpegQuality: 72,
           ),
         );
@@ -113,7 +162,7 @@ class ImageFilterService {
   ) {
     final decoded = img.decodeImage(rawBytes);
     if (decoded == null) {
-      throw const FormatException('Không thể giải mã dữ liệu ảnh.');
+      throw const FormatException('ไม่สามารถถอดรหัสรูปภาพได้');
     }
 
     var working = img.bakeOrientation(decoded);
@@ -178,7 +227,7 @@ class ImageFilterService {
       src,
       contrast: 1.32,
       brightness: 1.08,
-      saturation: 1.18,
+      saturation: 1.24,
     );
   }
 
@@ -195,7 +244,7 @@ class ImageFilterService {
     final gray = img.grayscale(src);
     return img.adjustColor(
       gray,
-      contrast: 1.28,
+      contrast: 1.30,
       brightness: 1.05,
     );
   }
@@ -246,8 +295,7 @@ class ImageFilterService {
 
         final localMean = sum / count;
         final lum = grayValues[rowOffset + x];
-        final isInk = lum < localMean * biasFactor;
-        final v = isInk ? 18 : 255;
+        final v = lum < localMean * biasFactor ? 18 : 255;
         output.setPixelRgb(x, y, v, v, v);
       }
     }

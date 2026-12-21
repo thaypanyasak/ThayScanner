@@ -7,8 +7,10 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../../core/services/file_storage_service.dart';
 import '../../../core/services/image_filter_service.dart';
 import '../../../core/services/isolate_runner.dart';
+import '../../../core/services/watermark_renderer.dart';
 import '../../../core/utils/filename_sanitizer.dart';
 import '../../documents/domain/document_models.dart';
+import '../../editor/domain/page_overlay.dart';
 import '../domain/pdf_export_options.dart';
 
 final class _PdfJobPage {
@@ -18,6 +20,8 @@ final class _PdfJobPage {
     required this.brightness,
     required this.contrast,
     required this.rotationQuarterTurns,
+    required this.overlays,
+    required this.signatureBytesMap,
   });
 
   final Uint8List rawBytes;
@@ -25,6 +29,8 @@ final class _PdfJobPage {
   final double brightness;
   final double contrast;
   final int rotationQuarterTurns;
+  final List<Map<String, dynamic>> overlays;
+  final Map<String, Uint8List> signatureBytesMap;
 }
 
 final class _PdfBuildJob {
@@ -36,6 +42,7 @@ final class _PdfBuildJob {
     required this.addMargin,
     required this.showPageNumbers,
     required this.autoOrientation,
+    this.watermarkPng,
   });
 
   final List<_PdfJobPage> pages;
@@ -45,10 +52,12 @@ final class _PdfBuildJob {
   final bool addMargin;
   final bool showPageNumbers;
   final bool autoOrientation;
+  final Uint8List? watermarkPng;
 }
 
 /// Builds multi-page PDF files inside a background Isolate on native platforms
-/// (and asynchronously on Web) directly from `originalImagePath`.
+/// directly from `originalImagePath`, compositing filter, rotation, overlays
+/// (signature/redact), and Vietnamese diagonal watermark.
 class PdfExportService {
   const PdfExportService(this._storage);
 
@@ -68,20 +77,16 @@ class PdfExportService {
     final exportsDir = await _storage.exportsDir(documentId);
     final outputPath = FileStorageService.joinPath(exportsDir, safePdfName);
 
-    final jobPages = <_PdfJobPage>[];
-    for (final page in sorted) {
-      final rawBytes = await FileStorageService.readBytes(page.originalImagePath);
-      jobPages.add(
-        _PdfJobPage(
-          rawBytes: rawBytes,
-          filterTypeName: page.filterType.name,
-          brightness: page.brightness,
-          contrast: page.contrast,
-          rotationQuarterTurns: page.rotationQuarterTurns,
-        ),
+    Uint8List? watermarkPng;
+    if (options.watermarkEnabled && options.watermarkText.trim().isNotEmpty) {
+      watermarkPng = await WatermarkRenderer.renderWatermarkStampPng(
+        text: options.watermarkText,
+        fontSize: options.watermarkFontSize,
+        opacity: options.watermarkOpacity,
       );
     }
 
+    final jobPages = await _prepareJobPages(sorted);
     final job = _PdfBuildJob(
       pages: jobPages,
       paperSizeName: options.paperSize.name,
@@ -90,6 +95,7 @@ class PdfExportService {
       addMargin: options.addMargin,
       showPageNumbers: options.showPageNumbers,
       autoOrientation: options.autoOrientation,
+      watermarkPng: watermarkPng,
     );
 
     final pdfBytes = await runHeavyJob(() => _buildPdfBytes(job));
@@ -103,25 +109,47 @@ class PdfExportService {
     );
   }
 
+  /// Renders a single page with filter, rotation, and overlays (used when saving
+  /// JPG/PNG directly to the iOS Photo Library).
+  static Future<Uint8List> renderSinglePageBytes(
+    DocumentPageItem page, {
+    int maxDimension = 2480,
+    int jpegQuality = 92,
+  }) async {
+    final prepared = await _prepareJobPages([page]);
+    final jp = prepared.first;
+    return runHeavyJob(() {
+      final filtered = ImageFilterService.processImageBytes(
+        jp.rawBytes,
+        ImageProcessParams(
+          filterType: DocumentFilterType.fromName(jp.filterTypeName),
+          brightness: jp.brightness,
+          contrast: jp.contrast,
+          rotationQuarterTurns: jp.rotationQuarterTurns,
+          maxDimension: maxDimension,
+          jpegQuality: 95,
+        ),
+      );
+      if (jp.overlays.isEmpty) return filtered;
+      final decoded = img.decodeJpg(filtered);
+      if (decoded == null) return filtered;
+      final composited = WatermarkRenderer.compositeOverlaysAndWatermark(
+        baseImage: decoded,
+        overlays: jp.overlays,
+        signatureBytesMap: jp.signatureBytesMap,
+      );
+      return Uint8List.fromList(img.encodeJpg(composited, quality: jpegQuality));
+    });
+  }
+
   /// Exposed static helper so unit tests can build PDFs directly from temp files.
   static Future<Uint8List> buildPdfBytesForTesting({
     required List<DocumentPageItem> pages,
     required PdfExportOptions options,
+    Uint8List? watermarkPng,
   }) async {
     final sorted = [...pages]..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
-    final jobPages = <_PdfJobPage>[];
-    for (final page in sorted) {
-      final rawBytes = await FileStorageService.readBytes(page.originalImagePath);
-      jobPages.add(
-        _PdfJobPage(
-          rawBytes: rawBytes,
-          filterTypeName: page.filterType.name,
-          brightness: page.brightness,
-          contrast: page.contrast,
-          rotationQuarterTurns: page.rotationQuarterTurns,
-        ),
-      );
-    }
+    final jobPages = await _prepareJobPages(sorted);
     final job = _PdfBuildJob(
       pages: jobPages,
       paperSizeName: options.paperSize.name,
@@ -130,8 +158,42 @@ class PdfExportService {
       addMargin: options.addMargin,
       showPageNumbers: options.showPageNumbers,
       autoOrientation: options.autoOrientation,
+      watermarkPng: watermarkPng,
     );
     return _buildPdfBytes(job);
+  }
+
+  static Future<List<_PdfJobPage>> _prepareJobPages(
+    List<DocumentPageItem> sorted,
+  ) async {
+    final result = <_PdfJobPage>[];
+    for (final page in sorted) {
+      final rawBytes = await FileStorageService.readBytes(page.originalImagePath);
+      final overlays = page.overlays;
+      final sigBytes = <String, Uint8List>{};
+      for (final ov in overlays) {
+        if (ov.type == PageOverlayType.signature &&
+            ov.signaturePath != null &&
+            !sigBytes.containsKey(ov.signaturePath)) {
+          if (await FileStorageService.fileExistsWithContent(ov.signaturePath!)) {
+            sigBytes[ov.signaturePath!] =
+                await FileStorageService.readBytes(ov.signaturePath!);
+          }
+        }
+      }
+      result.add(
+        _PdfJobPage(
+          rawBytes: rawBytes,
+          filterTypeName: page.filterType.name,
+          brightness: page.brightness,
+          contrast: page.contrast,
+          rotationQuarterTurns: page.rotationQuarterTurns,
+          overlays: overlays.map((o) => o.toJson()).toList(),
+          signatureBytesMap: sigBytes,
+        ),
+      );
+    }
+    return result;
   }
 
   static Future<Uint8List> _buildPdfBytes(_PdfBuildJob job) async {
@@ -141,7 +203,7 @@ class PdfExportService {
 
     for (var i = 0; i < totalPages; i++) {
       final page = job.pages[i];
-      final processedBytes = ImageFilterService.processImageBytes(
+      var processedBytes = ImageFilterService.processImageBytes(
         page.rawBytes,
         ImageProcessParams(
           filterType: DocumentFilterType.fromName(page.filterTypeName),
@@ -153,7 +215,20 @@ class PdfExportService {
         ),
       );
 
+      final hasOverlays = page.overlays.isNotEmpty || job.watermarkPng != null;
       final decoded = img.decodeJpg(processedBytes);
+      if (hasOverlays && decoded != null) {
+        final composited = WatermarkRenderer.compositeOverlaysAndWatermark(
+          baseImage: decoded,
+          overlays: page.overlays,
+          signatureBytesMap: page.signatureBytesMap,
+          watermarkPng: job.watermarkPng,
+        );
+        processedBytes = Uint8List.fromList(
+          img.encodeJpg(composited, quality: job.jpegQuality),
+        );
+      }
+
       final imgW = (decoded?.width ?? 1000).toDouble();
       final imgH = (decoded?.height ?? 1414).toDouble();
       final isLandscape = imgW > imgH;

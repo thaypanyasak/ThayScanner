@@ -28,6 +28,7 @@ class Documents extends Table {
   DateTimeColumn get updatedAt => dateTime()();
   TextColumn get coverThumbnailPath => text().nullable()();
   TextColumn get lastExportedPdfPath => text().nullable()();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -39,6 +40,7 @@ class DocumentPages extends Table {
       .references(Documents, #id, onDelete: KeyAction.cascade)();
   IntColumn get orderIndex => integer()();
   TextColumn get originalImagePath => text()();
+  TextColumn get preCropImagePath => text().nullable()();
   TextColumn get processedImagePath => text().nullable()();
   TextColumn get thumbnailPath => text()();
   TextColumn get filterType =>
@@ -47,6 +49,8 @@ class DocumentPages extends Table {
   RealColumn get contrast => real().withDefault(const Constant(1.0))();
   IntColumn get rotationQuarterTurns =>
       integer().withDefault(const Constant(0))();
+  TextColumn get overlaysJson => text().nullable()();
+  TextColumn get ocrText => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
@@ -58,12 +62,20 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
         onCreate: (m) async {
           await m.createAll();
+        },
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.addColumn(documents, documents.deletedAt);
+            await m.addColumn(documentPages, documentPages.preCropImagePath);
+            await m.addColumn(documentPages, documentPages.overlaysJson);
+            await m.addColumn(documentPages, documentPages.ocrText);
+          }
         },
         beforeOpen: (details) async {
           await customStatement('PRAGMA foreign_keys = ON');
