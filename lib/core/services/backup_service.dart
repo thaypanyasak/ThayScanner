@@ -132,7 +132,7 @@ class BackupService {
     final manifestFile = archive.findFile(manifestFileName);
     if (manifestFile == null) {
       throw const FormatException(
-        'File sao lưu không hợp lệ (thiếu smartscan_backup.json).',
+        'ไฟล์สำรองข้อมูลไม่ถูกต้อง (ไม่พบ smartscan_backup.json)',
       );
     }
 
@@ -140,7 +140,7 @@ class BackupService {
       utf8.decode(manifestFile.content as List<int>),
     );
     if (manifestMap is! Map<String, dynamic>) {
-      throw const FormatException('Cấu trúc JSON sao lưu không hợp lệ.');
+      throw const FormatException('โครงสร้าง JSON ในไฟล์สำรองไม่ถูกต้อง');
     }
 
     final existingFolders = await _repo.getAllFolders();
@@ -173,7 +173,7 @@ class BackupService {
     final rawDocs = (manifestMap['documents'] as List?) ?? const [];
     for (final entry in rawDocs.whereType<Map<String, dynamic>>()) {
       final originalDocId = entry['id'] as String?;
-      final title = entry['title'] as String? ?? 'Tài liệu khôi phục';
+      final title = entry['title'] as String? ?? 'เอกสารที่กู้คืน';
       if (originalDocId == null) continue;
 
       String targetDocId = originalDocId;

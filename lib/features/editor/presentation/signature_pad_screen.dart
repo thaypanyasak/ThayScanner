@@ -21,9 +21,9 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
   bool _saving = false;
 
   static const _inkPalette = [
-    Color(0xFF101828), // Đen
-    Color(0xFF0A66C2), // Xanh dương
-    Color(0xFFD92D20), // Đỏ
+    Color(0xFF1E2430), // Black ink
+    Color(0xFF5B7CFA), // Blue ink
+    Color(0xFFEF5350), // Red ink
   ];
 
   void _clear() {
@@ -101,7 +101,7 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không thể lưu chữ ký: $e')),
+        SnackBar(content: Text('ไม่สามารถบันทึกลายเซ็นได้: $e')),
       );
     }
   }
@@ -112,11 +112,11 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Vẽ chữ ký điện tử'),
+        title: const Text('วาดลายเซ็นอิเล็กทรอนิกส์'),
         actions: [
           TextButton(
             onPressed: _strokes.isEmpty ? null : _clear,
-            child: const Text('Xóa'),
+            child: const Text('ล้าง'),
           ),
         ],
       ),
@@ -127,7 +127,7 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Ký vào khung bên dưới (nền trong suốt khi chèn vào PDF)',
+                'เซ็นชื่อในกรอบด้านล่าง (พื้นหลังโปร่งใสเมื่อวางบน PDF)',
                 style: Theme.of(context).textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),
@@ -167,7 +167,7 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    'Màu mực:',
+                    'สีหมึก:',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(width: 12),
@@ -201,7 +201,7 @@ class _SignaturePadScreenState extends State<SignaturePadScreen> {
               FilledButton.icon(
                 onPressed: _strokes.isEmpty || _saving ? null : _save,
                 icon: const Icon(Icons.check_rounded, size: 20),
-                label: Text(_saving ? 'Đang lưu...' : 'Lưu chữ ký'),
+                label: Text(_saving ? 'กำลังบันทึก...' : 'บันทึกลายเซ็น'),
               ),
             ],
           ),

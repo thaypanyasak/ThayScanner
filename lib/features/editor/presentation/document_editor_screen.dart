@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:reorderable_grid_view/reorderable_grid_view.dart';
 
 import '../../../app/theme.dart';
@@ -9,6 +10,7 @@ import '../../../core/errors/app_result.dart';
 import '../../../core/services/core_providers.dart';
 import '../../../core/services/image_filter_service.dart';
 import '../../../core/widgets/busy_overlay.dart';
+import '../../../core/widgets/motion_widgets.dart';
 import '../../../core/widgets/permission_dialog.dart';
 import '../../../core/widgets/platform_image.dart';
 import '../../documents/application/documents_providers.dart';
@@ -58,22 +60,21 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
     final updated = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Đổi tên tài liệu'),
+        title: const Text('เปลี่ยนชื่อเอกสาร'),
         content: TextField(
           controller: controller,
           autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Tên tài liệu'),
+          decoration: const InputDecoration(hintText: 'ชื่อเอกสาร'),
           onSubmitted: (value) => Navigator.of(ctx).pop(value.trim()),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Hủy'),
+            child: const Text('ยกเลิก'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-            child: const Text('Lưu'),
+            child: const Text('บันทึก'),
           ),
         ],
       ),
@@ -88,6 +89,7 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
   }
 
   Future<void> _showAddPagesSheet() async {
+    final colors = context.colors;
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -98,20 +100,28 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Thêm trang vào tài liệu',
+                'เพิ่มหน้าในเอกสาร',
                 style: Theme.of(ctx).textTheme.titleLarge,
               ),
               const SizedBox(height: AppSpacing.sm),
               ListTile(
-                leading: const Icon(Icons.document_scanner_outlined),
-                title: const Text('Quét thêm bằng Camera'),
-                subtitle: const Text('Tự động đóng khung viền bằng VisionKit'),
+                leading: PastelIconBadge(
+                  icon: PhosphorIconsDuotone.scan,
+                  backgroundColor: colors.primaryContainer,
+                  iconColor: colors.primary,
+                ),
+                title: const Text('สแกนเพิ่มด้วยกล้อง'),
+                subtitle: const Text('ตรวจจับขอบกระดาษอัตโนมัติด้วย VisionKit'),
                 onTap: () => Navigator.of(ctx).pop('camera'),
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('Thêm từ Thư viện ảnh'),
-                subtitle: const Text('Chọn nhiều ảnh có sẵn từ thiết bị'),
+                leading: PastelIconBadge(
+                  icon: PhosphorIconsDuotone.images,
+                  backgroundColor: colors.cutePinkContainer,
+                  iconColor: colors.cutePink,
+                ),
+                title: const Text('เพิ่มจากคลังรูปภาพ'),
+                subtitle: const Text('เลือกหลายรูปที่มีอยู่ในเครื่องได้ทันที'),
                 onTap: () => Navigator.of(ctx).pop('gallery'),
               ),
             ],
@@ -121,11 +131,10 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
     );
 
     if (choice == null || !mounted) return;
-    final fromGallery = choice == 'gallery';
     final result = await ref
         .read(scannerControllerProvider.notifier)
         .captureAndSave(
-          fromGallery: fromGallery,
+          fromGallery: choice == 'gallery',
           targetDocumentId: widget.documentId,
         );
     if (!mounted) return;
@@ -160,18 +169,18 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Áp dụng bộ lọc cho toàn bộ trang',
+                'ใช้ฟิลเตอร์กับทุกหน้า',
                 style: Theme.of(ctx).textTheme.titleLarge,
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Chọn 1 chế độ để áp dụng cho tất cả ${pages.length} trang.',
+                'เลือกรูปแบบที่ต้องการใช้กับทั้ง ${pages.length} หน้า',
                 style: Theme.of(ctx).textTheme.bodySmall,
               ),
               const SizedBox(height: AppSpacing.sm),
               ...DocumentFilterType.values.map(
                 (filter) => ListTile(
-                  leading: Icon(_filterIcon(filter)),
+                  leading: PhosphorIcon(_filterIcon(filter), size: 22),
                   title: Text(filter.displayName),
                   onTap: () => Navigator.of(ctx).pop(filter),
                 ),
@@ -193,7 +202,7 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Đã áp dụng "${chosen.displayName}" cho toàn bộ trang.'),
+        content: Text('ใช้ฟิลเตอร์ "${chosen.displayName}" กับทุกหน้าแล้ว'),
       ),
     );
   }
@@ -204,9 +213,7 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
         : <String>[];
     if (targetIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Hãy chọn ít nhất 1 trang để xóa.'),
-        ),
+        const SnackBar(content: Text('กรุณาเลือกอย่างน้อย 1 หน้าเพื่อลบ')),
       );
       return;
     }
@@ -215,19 +222,19 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Xóa ${targetIds.length} trang?'),
+        title: Text('ลบ ${targetIds.length} หน้า?'),
         content: const Text(
-          'Các trang đã chọn sẽ bị xóa khỏi tài liệu và không thể hoàn tác.',
+          'หน้าที่เลือกจะถูกลบออกจากเอกสารและไม่สามารถกู้คืนได้',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Hủy'),
+            child: const Text('ยกเลิก'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: colors.danger),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Xóa'),
+            child: const Text('ลบ'),
           ),
         ],
       ),
@@ -273,12 +280,13 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
       appBar: AppBar(
         titleSpacing: 0,
         title: doc == null
-            ? const Text('Tài liệu')
+            ? const Text('เอกสาร')
             : InkWell(
                 onTap: () => _renameDocument(doc),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(10),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -293,9 +301,9 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
                               style: textTheme.titleLarge,
                             ),
                           ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            Icons.edit_outlined,
+                          const SizedBox(width: 5),
+                          PhosphorIcon(
+                            PhosphorIconsRegular.pencilSimple,
                             size: 15,
                             color: colors.textTertiary,
                           ),
@@ -303,8 +311,8 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
                       ),
                       Text(
                         _multiSelectMode
-                            ? 'Đã chọn ${_selectedPageIds.length} trang'
-                            : '${pages.length} trang · Nhấn giữ để sắp xếp',
+                            ? 'เลือกแล้ว ${_selectedPageIds.length} หน้า'
+                            : '${pages.length} หน้า · กดค้างเพื่อจัดเรียง',
                         style: textTheme.bodySmall,
                       ),
                     ],
@@ -315,7 +323,7 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
           if (pages.isNotEmpty)
             TextButton(
               onPressed: _toggleMultiSelect,
-              child: Text(_multiSelectMode ? 'Xong' : 'Chọn'),
+              child: Text(_multiSelectMode ? 'เสร็จสิ้น' : 'เลือก'),
             ),
         ],
       ),
@@ -325,12 +333,10 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
             children: [
               Expanded(
                 child: pagesAsync.when(
-                  loading: () => const Center(
-                    child: CircularProgressIndicator(),
-                  ),
-                  error: (err, _) => Center(
-                    child: Text('Lỗi tải trang: $err'),
-                  ),
+                  loading: () =>
+                      const Center(child: CircularProgressIndicator()),
+                  error: (err, _) =>
+                      Center(child: Text('เกิดข้อผิดพลาด: $err')),
                   data: (pageList) {
                     if (pageList.isEmpty) {
                       return Center(
@@ -339,21 +345,27 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
-                                Icons.note_add_outlined,
-                                size: 48,
-                                color: colors.textTertiary,
+                              FloatingEmptyBadge(
+                                icon: PhosphorIconsDuotone.notePencil,
+                                backgroundColor: colors.primaryContainer,
+                                iconColor: colors.primary,
                               ),
                               const SizedBox(height: AppSpacing.md),
                               Text(
-                                'Tài liệu chưa có trang nào',
+                                'ยังไม่มีหน้าในเอกสารนี้',
                                 style: textTheme.titleLarge,
                               ),
                               const SizedBox(height: AppSpacing.md),
-                              FilledButton.icon(
-                                onPressed: _showAddPagesSheet,
-                                icon: const Icon(Icons.add_a_photo_outlined),
-                                label: const Text('Thêm trang ngay'),
+                              CuteTapBounce(
+                                onTap: _showAddPagesSheet,
+                                child: FilledButton.icon(
+                                  onPressed: _showAddPagesSheet,
+                                  icon: const PhosphorIcon(
+                                    PhosphorIconsBold.plus,
+                                    size: 18,
+                                  ),
+                                  label: const Text('เพิ่มหน้าเลย'),
+                                ),
                               ),
                             ],
                           ),
@@ -367,10 +379,30 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
                     return ReorderableGridView.count(
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
                       crossAxisCount: crossAxisCount,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 14,
+                      crossAxisSpacing: 14,
                       childAspectRatio: 0.72,
-                      dragStartDelay: const Duration(milliseconds: 220),
+                      dragStartDelay: const Duration(milliseconds: 200),
+                      dragWidgetBuilder: (index, child) => Transform.rotate(
+                        angle: 0.015,
+                        child: Transform.scale(
+                          scale: 1.05,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius:
+                                  BorderRadius.circular(AppSpacing.cardRadius),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.18),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 12),
+                                ),
+                              ],
+                            ),
+                            child: child,
+                          ),
+                        ),
+                      ),
                       onDragStart: (_) => HapticFeedback.mediumImpact(),
                       onReorder: (oldIndex, newIndex) async {
                         await HapticFeedback.lightImpact();
@@ -392,6 +424,7 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
                             key: ValueKey(pageList[i].id),
                             page: pageList[i],
                             displayNumber: i + 1,
+                            isFirst: i == 0,
                             multiSelectMode: _multiSelectMode,
                             selected: _selectedPageIds.contains(pageList[i].id),
                             onTap: () {
@@ -409,8 +442,6 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
                   },
                 ),
               ),
-
-              // Fixed Bottom Action Bar
               _EditorBottomBar(
                 multiSelectMode: _multiSelectMode,
                 onAddPage: _showAddPagesSheet,
@@ -441,12 +472,12 @@ class _DocumentEditorScreenState extends ConsumerState<DocumentEditorScreen> {
     );
   }
 
-  IconData _filterIcon(DocumentFilterType type) => switch (type) {
-        DocumentFilterType.original => Icons.image_outlined,
-        DocumentFilterType.magicColor => Icons.auto_awesome_rounded,
-        DocumentFilterType.lighten => Icons.wb_sunny_outlined,
-        DocumentFilterType.grayscale => Icons.contrast_rounded,
-        DocumentFilterType.blackWhite => Icons.text_snippet_outlined,
+  Object _filterIcon(DocumentFilterType type) => switch (type) {
+        DocumentFilterType.original => PhosphorIconsDuotone.image,
+        DocumentFilterType.magicColor => PhosphorIconsDuotone.sparkle,
+        DocumentFilterType.lighten => PhosphorIconsDuotone.sun,
+        DocumentFilterType.grayscale => PhosphorIconsDuotone.circleHalf,
+        DocumentFilterType.blackWhite => PhosphorIconsDuotone.fileText,
       };
 }
 
@@ -455,6 +486,7 @@ class _EditorPageTile extends StatelessWidget {
     super.key,
     required this.page,
     required this.displayNumber,
+    required this.isFirst,
     required this.multiSelectMode,
     required this.selected,
     required this.onTap,
@@ -462,6 +494,7 @@ class _EditorPageTile extends StatelessWidget {
 
   final DocumentPageItem page;
   final int displayNumber;
+  final bool isFirst;
   final bool multiSelectMode;
   final bool selected;
   final VoidCallback onTap;
@@ -470,107 +503,113 @@ class _EditorPageTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
 
-    return Material(
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-            border: Border.all(
-              color: selected ? colors.primary : colors.border,
-              width: selected ? 2.2 : 1,
-            ),
+    final imageChild = ClipRRect(
+      borderRadius: BorderRadius.circular(AppSpacing.thumbnailRadius),
+      child: ColoredBox(
+        color: colors.surfaceSubtle,
+        child: PlatformImage(
+          path: page.thumbnailPath,
+          fit: BoxFit.contain,
+          cacheWidth: 360,
+          errorBuilder: (_, __, ___) => PhosphorIcon(
+            PhosphorIconsDuotone.imageBroken,
+            color: colors.textTertiary,
           ),
-          padding: const EdgeInsets.all(6),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppSpacing.thumbnailRadius),
-                child: ColoredBox(
-                  color: colors.surfaceSubtle,
-                  child: PlatformImage(
-                    path: page.thumbnailPath,
-                    fit: BoxFit.contain,
-                    cacheWidth: 320,
-                    errorBuilder: (_, __, ___) => Icon(
-                      Icons.broken_image_outlined,
-                      color: colors.textTertiary,
-                    ),
-                  ),
+        ),
+      ),
+    );
+
+    return CuteTapBounce(
+      onTap: onTap,
+      scaleDown: 0.96,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          border: selected
+              ? Border.all(color: colors.primary, width: 2.2)
+              : null,
+          boxShadow: colors.softShadow,
+        ),
+        padding: const EdgeInsets.all(8),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Hero(
+              tag: isFirst
+                  ? 'doc-cover-${page.documentId}'
+                  : 'page-thumb-${page.id}',
+              child: imageChild,
+            ),
+            Positioned(
+              left: 6,
+              bottom: 6,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 3,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.badgeOverlay,
+                  borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
+                ),
+                child: Text(
+                  '$displayNumber',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: Colors.white,
+                      ),
                 ),
               ),
+            ),
+            if (page.filterType != DocumentFilterType.original)
               Positioned(
-                left: 6,
+                right: 6,
                 bottom: 6,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
+                    horizontal: 7,
+                    vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: colors.badgeOverlay,
-                    borderRadius: BorderRadius.circular(999),
+                    color: colors.primary.withValues(alpha: 0.92),
+                    borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
                   ),
                   child: Text(
-                    '$displayNumber',
+                    page.filterType.displayName,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: Colors.white,
+                          color: colors.onPrimary,
+                          fontSize: 9.5,
                         ),
                   ),
                 ),
               ),
-              if (page.filterType != DocumentFilterType.original)
-                Positioned(
-                  right: 6,
-                  bottom: 6,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
+            if (multiSelectMode)
+              Positioned(
+                top: 6,
+                right: 6,
+                child: Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: selected ? colors.primary : colors.surface,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: selected ? colors.primary : colors.border,
+                      width: 1.8,
                     ),
-                    decoration: BoxDecoration(
-                      color: colors.primary.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Text(
-                      page.filterType.displayName,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  ),
+                  child: selected
+                      ? Center(
+                          child: PhosphorIcon(
+                            PhosphorIconsBold.check,
+                            size: 14,
                             color: colors.onPrimary,
-                            fontSize: 9.5,
                           ),
-                    ),
-                  ),
+                        )
+                      : null,
                 ),
-              if (multiSelectMode)
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: selected ? colors.primary : colors.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: selected ? colors.primary : colors.border,
-                        width: 1.8,
-                      ),
-                    ),
-                    child: selected
-                        ? Icon(
-                            Icons.check_rounded,
-                            size: 15,
-                            color: colors.onPrimary,
-                          )
-                        : null,
-                  ),
-                ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -585,34 +624,33 @@ class _AddPageGridTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Material(
-      color: colors.surfaceSubtle,
-      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-            border: Border.all(color: colors.border),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.add_rounded,
-                size: 36,
-                color: colors.primary,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Thêm trang',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: colors.primary,
-                    ),
-              ),
-            ],
-          ),
+    return CuteTapBounce(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surfaceSubtle,
+          borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+          border: Border.all(color: colors.border),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            PastelIconBadge(
+              icon: PhosphorIconsDuotone.plusCircle,
+              backgroundColor: colors.primaryContainer,
+              iconColor: colors.primary,
+              size: 48,
+              iconSize: 28,
+              radius: 16,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'เพิ่มหน้า',
+              style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    color: colors.primary,
+                  ),
+            ),
+          ],
         ),
       ),
     );
@@ -643,46 +681,54 @@ class _EditorBottomBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border(top: BorderSide(color: colors.border)),
+        boxShadow: colors.softShadow,
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           child: Row(
             children: [
               _BottomToolButton(
-                icon: Icons.add_a_photo_outlined,
-                label: 'Thêm',
+                icon: PhosphorIconsRegular.plusCircle,
+                label: 'เพิ่ม',
                 onTap: onAddPage,
               ),
               _BottomToolButton(
-                icon: Icons.rotate_right_rounded,
-                label: 'Xoay 90°',
+                icon: PhosphorIconsRegular.arrowClockwise,
+                label: 'หมุน',
                 onTap: onRotate,
               ),
               _BottomToolButton(
-                icon: Icons.auto_awesome_outlined,
-                label: 'Filter',
+                icon: PhosphorIconsRegular.sparkle,
+                label: 'ฟิลเตอร์',
                 onTap: onFilter,
               ),
               if (multiSelectMode)
                 _BottomToolButton(
-                  icon: Icons.delete_outline_rounded,
-                  label: 'Xóa',
+                  icon: PhosphorIconsRegular.trash,
+                  label: 'ลบ',
                   color: colors.danger,
                   onTap: onDelete,
                 ),
               const SizedBox(width: 6),
               Expanded(
                 flex: 2,
-                child: FilledButton.icon(
-                  onPressed: onExportPdf,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(44, 46),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: CuteTapBounce(
+                  onTap: onExportPdf,
+                  child: FilledButton.icon(
+                    onPressed: onExportPdf,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(44, 46),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: const StadiumBorder(),
+                    ),
+                    icon: const PhosphorIcon(
+                      PhosphorIconsBold.filePdf,
+                      size: 18,
+                    ),
+                    label: const Text('ส่งออก PDF'),
                   ),
-                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
-                  label: const Text('Xuất PDF'),
                 ),
               ),
             ],
@@ -710,16 +756,15 @@ class _BottomToolButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final effectiveColor = color ?? context.colors.textPrimary;
     return Expanded(
-      child: InkWell(
+      child: CuteTapBounce(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 46),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 20, color: effectiveColor),
+              PhosphorIcon(icon, size: 21, color: effectiveColor),
               const SizedBox(height: 2),
               Text(
                 label,

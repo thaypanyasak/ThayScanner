@@ -21,7 +21,7 @@ class AppLockService {
   }
 
   Future<bool> authenticate({
-    String reason = 'Xác thực để mở khóa SmartScan',
+    String reason = 'ยืนยันตัวตนเพื่อปลดล็อก SmartScan',
   }) async {
     if (kIsWeb) return true;
     try {

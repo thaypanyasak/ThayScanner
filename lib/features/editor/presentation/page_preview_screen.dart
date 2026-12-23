@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/theme.dart';
@@ -12,6 +15,7 @@ import '../../../core/services/file_storage_service.dart';
 import '../../../core/services/image_filter_service.dart';
 import '../../../core/services/ocr_service.dart';
 import '../../../core/widgets/busy_overlay.dart';
+import '../../../core/widgets/motion_widgets.dart';
 import '../../../core/widgets/permission_dialog.dart';
 import '../../../core/widgets/platform_image.dart';
 import '../../documents/application/documents_providers.dart';
@@ -41,6 +45,7 @@ class PagePreviewScreen extends ConsumerStatefulWidget {
 class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
   static const _uuid = Uuid();
   PageController? _pageController;
+  Timer? _debounceTimer;
   int _currentIndex = 0;
   bool _initialized = false;
   bool _comparingOriginal = false;
@@ -58,12 +63,14 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
 
   @override
   void dispose() {
+    _debounceTimer?.cancel();
     _pageController?.dispose();
     super.dispose();
   }
 
-  void _syncControlsWithPage(DocumentPageItem page) {
-    final key = '${page.id}_${page.rotationQuarterTurns}_${page.originalImagePath}';
+  void _syncControlsWithPage(DocumentPageItem page, List<DocumentPageItem> all) {
+    final key =
+        '${page.id}_${page.rotationQuarterTurns}_${page.originalImagePath}';
     if (_loadedPageKey == key) return;
     _loadedPageKey = key;
 
@@ -73,6 +80,26 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
     _renderedPath = page.processedImagePath;
 
     _loadStripPreviews(page);
+    // Pre-cache adjacent page for silky swiping.
+    if (_currentIndex + 1 < all.length) {
+      _preCachePage(all[_currentIndex + 1]);
+    }
+  }
+
+  Future<void> _preCachePage(DocumentPageItem next) async {
+    if (next.processedImagePath != null) return;
+    try {
+      final storage = ref.read(fileStorageServiceProvider);
+      final dir = await storage.processedDir(next.documentId);
+      await ref.read(imageFilterServiceProvider).renderToCache(
+            pageId: next.id,
+            originalPath: next.originalImagePath,
+            outputDir: dir,
+            params: next.toProcessParams(maxDimension: 1280, jpegQuality: 84),
+          );
+    } catch (_) {
+      // Non-fatal pre-cache.
+    }
   }
 
   Future<void> _loadStripPreviews(DocumentPageItem page) async {
@@ -88,8 +115,15 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
         setState(() => _stripPreviews = map);
       }
     } catch (_) {
-      // Non-fatal: labels remain visible.
+      // Labels remain visible even if preview fails.
     }
+  }
+
+  void _scheduleFilterRender(DocumentPageItem page) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 50), () {
+      if (mounted) _applyFilterNow(page);
+    });
   }
 
   Future<void> _applyFilterNow(DocumentPageItem page) async {
@@ -107,7 +141,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không thể áp dụng bộ lọc: $e')),
+        SnackBar(content: Text('ไม่สามารถใช้ฟิลเตอร์ได้: $e')),
       );
     } finally {
       if (mounted) setState(() => _isRendering = false);
@@ -146,7 +180,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
       MaterialPageRoute(
         builder: (_) => ManualCropScreen(
           sourceImagePath: source,
-          title: 'Cắt lại trang',
+          title: 'ครอบตัดใหม่',
         ),
       ),
     );
@@ -161,7 +195,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
       if (mounted) {
         setState(() => _renderedPath = null);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã cập nhật vùng cắt mới.')),
+          const SnackBar(content: Text('อัปเดตพื้นที่ครอบตัดแล้ว')),
         );
       }
     } finally {
@@ -179,19 +213,16 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Thay thế trang này',
-                style: Theme.of(ctx).textTheme.titleLarge,
-              ),
+              Text('เปลี่ยนรูปภาพหน้านี้', style: Theme.of(ctx).textTheme.titleLarge),
               const SizedBox(height: 8),
               ListTile(
-                leading: const Icon(Icons.document_scanner_outlined),
-                title: const Text('Chụp lại bằng Camera'),
+                leading: const PhosphorIcon(PhosphorIconsDuotone.scan),
+                title: const Text('ถ่ายใหม่ด้วยกล้อง'),
                 onTap: () => Navigator.of(ctx).pop(false),
               ),
               ListTile(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('Chọn ảnh khác từ Thư viện'),
+                leading: const PhosphorIcon(PhosphorIconsDuotone.images),
+                title: const Text('เลือกจากคลังรูปภาพ'),
                 onTap: () => Navigator.of(ctx).pop(true),
               ),
             ],
@@ -220,7 +251,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
           if (mounted) {
             setState(() => _renderedPath = null);
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Đã thay thế ảnh trang.')),
+              const SnackBar(content: Text('เปลี่ยนรูปภาพหน้านี้เรียบร้อยแล้ว')),
             );
           }
         } finally {
@@ -354,30 +385,26 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Văn bản nhận diện (OCR)',
+                'ข้อความที่สแกนได้ (OCR)',
                 style: Theme.of(ctx).textTheme.titleLarge,
               ),
               const SizedBox(height: 12),
               ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 280),
-                child: SingleChildScrollView(
-                  child: SelectableText(text),
-                ),
+                child: SingleChildScrollView(child: SelectableText(text)),
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: text));
                   if (!mounted) return;
-                  if (ctx.mounted) {
-                    Navigator.of(ctx).pop();
-                  }
+                  if (ctx.mounted) Navigator.of(ctx).pop();
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Đã sao chép văn bản.')),
+                    const SnackBar(content: Text('คัดลอกข้อความแล้ว')),
                   );
                 },
-                icon: const Icon(Icons.copy_rounded, size: 18),
-                label: const Text('Sao chép toàn bộ'),
+                icon: const PhosphorIcon(PhosphorIconsBold.copy, size: 18),
+                label: const Text('คัดลอกทั้งหมด'),
               ),
             ],
           ),
@@ -390,7 +417,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
     if (kIsWeb) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Lưu vào Thư viện chỉ hỗ trợ trên iPhone / Android.'),
+          content: Text('การบันทึกลงคลังรูปภาพรองรับเฉพาะ iOS / Android'),
         ),
       );
       return;
@@ -403,9 +430,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
         if (!ok) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Chưa có quyền lưu ảnh vào Thư viện.'),
-              ),
+              const SnackBar(content: Text('ยังไม่ได้รับสิทธิ์บันทึกรูปภาพ')),
             );
           }
           return;
@@ -415,13 +440,13 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
       await Gal.putImageBytes(bytes);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã lưu ảnh trang vào Thư viện.')),
+          const SnackBar(content: Text('บันทึกรูปภาพลงคลังเรียบร้อยแล้ว')),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể lưu ảnh: $e')),
+          SnackBar(content: Text('ไม่สามารถบันทึกรูปภาพได้: $e')),
         );
       }
     } finally {
@@ -437,17 +462,17 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xóa trang này?'),
-        content: const Text('Trang sẽ bị xóa vĩnh viễn khỏi tài liệu.'),
+        title: const Text('ลบหน้านี้?'),
+        content: const Text('หน้านี้จะถูกลบออกจากเอกสารอย่างถาวร'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Hủy'),
+            child: const Text('ยกเลิก'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: colors.danger),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Xóa'),
+            child: const Text('ลบ'),
           ),
         ],
       ),
@@ -482,7 +507,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Đã áp dụng "${_filterType.displayName}" cho tất cả ${pages.length} trang.',
+          'ใช้ฟิลเตอร์ "${_filterType.displayName}" กับทั้ง ${pages.length} หน้าแล้ว',
         ),
       ),
     );
@@ -501,13 +526,13 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
       ),
       error: (err, _) => Scaffold(
         appBar: AppBar(),
-        body: Center(child: Text('Lỗi: $err')),
+        body: Center(child: Text('เกิดข้อผิดพลาด: $err')),
       ),
       data: (pages) {
         if (pages.isEmpty) {
           return Scaffold(
             appBar: AppBar(),
-            body: const Center(child: Text('Không còn trang nào.')),
+            body: const Center(child: Text('ไม่มีหน้าเอกสารเหลืออยู่')),
           );
         }
 
@@ -524,7 +549,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
 
         final activePage = pages[_currentIndex];
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _syncControlsWithPage(activePage);
+          if (mounted) _syncControlsWithPage(activePage, pages);
         });
 
         return Scaffold(
@@ -534,18 +559,27 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
             foregroundColor: Colors.white,
             iconTheme: const IconThemeData(color: Colors.white),
             title: Text(
-              'Trang ${_currentIndex + 1} / ${pages.length}',
+              'หน้า ${_currentIndex + 1} / ${pages.length}',
               style: textTheme.titleLarge?.copyWith(color: Colors.white),
             ),
             actions: [
               IconButton(
-                tooltip: 'Xoay 90°',
+                tooltip: 'หมุน 90°',
                 onPressed: () => _rotateCurrent(activePage),
-                icon: const Icon(Icons.rotate_right_rounded),
+                icon: const PhosphorIcon(
+                  PhosphorIconsRegular.arrowClockwise,
+                  color: Colors.white,
+                ),
               ),
               PopupMenuButton<String>(
-                tooltip: 'Công cụ trang',
-                icon: const Icon(Icons.more_horiz_rounded),
+                tooltip: 'เครื่องมือหน้า',
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                icon: const PhosphorIcon(
+                  PhosphorIconsBold.dotsThree,
+                  color: Colors.white,
+                ),
                 onSelected: (v) {
                   if (v == 'crop') {
                     _openManualCrop(activePage);
@@ -568,43 +602,61 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
                 itemBuilder: (_) => [
                   const PopupMenuItem(
                     value: 'crop',
-                    child: _MenuRow(Icons.crop_rounded, 'Cắt lại 4 góc'),
+                    child: _MenuRow(PhosphorIconsRegular.crop, 'ครอบตัดใหม่'),
                   ),
                   const PopupMenuItem(
                     value: 'replace',
-                    child: _MenuRow(Icons.find_replace_rounded, 'Chụp lại / Thay ảnh'),
+                    child: _MenuRow(
+                      PhosphorIconsRegular.arrowsClockwise,
+                      'ถ่ายใหม่ / เปลี่ยนรูป',
+                    ),
                   ),
                   const PopupMenuItem(
                     value: 'sign',
-                    child: _MenuRow(Icons.draw_outlined, 'Chèn chữ ký điện tử'),
+                    child: _MenuRow(
+                      PhosphorIconsDuotone.penNib,
+                      'เพิ่มลายเซ็น',
+                    ),
                   ),
                   const PopupMenuItem(
                     value: 'redact_black',
-                    child: _MenuRow(Icons.visibility_off_outlined, 'Che đen thông tin'),
+                    child: _MenuRow(
+                      PhosphorIconsRegular.eyeSlash,
+                      'ปิดทับสีดำ',
+                    ),
                   ),
                   const PopupMenuItem(
                     value: 'redact_blur',
-                    child: _MenuRow(Icons.blur_on_rounded, 'Làm mờ thông tin'),
+                    child: _MenuRow(
+                      PhosphorIconsRegular.drop,
+                      'เบลอข้อมูลสำคัญ',
+                    ),
                   ),
                   const PopupMenuItem(
                     value: 'ocr',
-                    child: _MenuRow(Icons.text_snippet_outlined, 'Nhận diện chữ (OCR)'),
+                    child: _MenuRow(
+                      PhosphorIconsDuotone.textT,
+                      'อ่านข้อความ (OCR)',
+                    ),
                   ),
                   const PopupMenuItem(
                     value: 'save_gallery',
-                    child: _MenuRow(Icons.save_alt_rounded, 'Lưu ảnh vào Thư viện'),
+                    child: _MenuRow(
+                      PhosphorIconsRegular.downloadSimple,
+                      'บันทึกลงคลังรูปภาพ',
+                    ),
                   ),
                   PopupMenuItem(
                     value: 'delete',
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.delete_outline_rounded,
+                        PhosphorIcon(
+                          PhosphorIconsRegular.trash,
                           size: 18,
                           color: colors.danger,
                         ),
                         const SizedBox(width: 10),
-                        Text('Xóa trang', style: TextStyle(color: colors.danger)),
+                        Text('ลบหน้านี้', style: TextStyle(color: colors.danger)),
                       ],
                     ),
                   ),
@@ -631,7 +683,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
                               _renderedPath = pages[index].processedImagePath;
                               _selectedOverlayId = null;
                             });
-                            _syncControlsWithPage(pages[index]);
+                            _syncControlsWithPage(pages[index], pages);
                           },
                           itemBuilder: (_, index) {
                             final page = pages[index];
@@ -667,19 +719,32 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
                                     child: Stack(
                                       fit: StackFit.loose,
                                       children: [
-                                        RotatedBox(
-                                          quarterTurns: applyWidgetRotation
-                                              ? page.rotationQuarterTurns
-                                              : 0,
-                                          child: PlatformImage(
-                                            path: displayPath,
-                                            fit: BoxFit.contain,
-                                            gaplessPlayback: true,
-                                            errorBuilder: (_, __, ___) =>
-                                                const Icon(
-                                              Icons.broken_image_outlined,
-                                              size: 48,
-                                              color: Colors.white54,
+                                        Hero(
+                                          tag: index == 0
+                                              ? 'doc-cover-${page.documentId}'
+                                              : 'page-thumb-${page.id}',
+                                          child: AnimatedSwitcher(
+                                            duration: const Duration(
+                                              milliseconds: 160,
+                                            ),
+                                            child: RotatedBox(
+                                              key: ValueKey(
+                                                '${displayPath}_$applyWidgetRotation',
+                                              ),
+                                              quarterTurns: applyWidgetRotation
+                                                  ? page.rotationQuarterTurns
+                                                  : 0,
+                                              child: PlatformImage(
+                                                path: displayPath,
+                                                fit: BoxFit.contain,
+                                                gaplessPlayback: true,
+                                                errorBuilder: (_, __, ___) =>
+                                                    const PhosphorIcon(
+                                                  PhosphorIconsDuotone.imageBroken,
+                                                  size: 48,
+                                                  color: Colors.white54,
+                                                ),
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -708,32 +773,47 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
                             );
                           },
                         ),
-                        if (_comparingOriginal)
-                          Positioned(
-                            top: 12,
-                            left: 0,
-                            right: 0,
-                            child: Center(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.72),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: const Text(
-                                  'Ảnh gốc',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                        Positioned(
+                          top: 12,
+                          left: 0,
+                          right: 0,
+                          child: IgnorePointer(
+                            child: AnimatedSlide(
+                              offset: _comparingOriginal
+                                  ? Offset.zero
+                                  : const Offset(0, -0.4),
+                              duration: const Duration(milliseconds: 180),
+                              curve: Curves.easeOutCubic,
+                              child: AnimatedOpacity(
+                                opacity: _comparingOriginal ? 1.0 : 0.0,
+                                duration: const Duration(milliseconds: 150),
+                                child: Center(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 6,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.72),
+                                      borderRadius: BorderRadius.circular(
+                                        AppSpacing.pillRadius,
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'ต้นฉบับ',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
+                        ),
                         if (_isRendering)
                           const Positioned(
                             top: 12,
@@ -751,7 +831,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
                     ),
                   ),
 
-                  // Bottom Filter & Fine-Tuning Panel
+                  // Soft Bottom Filter & Tuning Sheet
                   Container(
                     decoration: BoxDecoration(
                       color: colors.surface,
@@ -767,14 +847,14 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              'Nhấn giữ ảnh để so sánh Trước / Sau',
+                              'กดค้างที่รูปเพื่อเทียบก่อน–หลัง',
                               style: textTheme.bodySmall?.copyWith(
                                 color: colors.textTertiary,
                               ),
                             ),
                             const SizedBox(height: 10),
                             SizedBox(
-                              height: 82,
+                              height: 84,
                               child: ListView.separated(
                                 scrollDirection: Axis.horizontal,
                                 itemCount: DocumentFilterType.values.length,
@@ -786,29 +866,30 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
                                   final selected = filter == _filterType;
                                   final previewBytes = _stripPreviews[filter];
 
-                                  return InkWell(
+                                  return CuteTapBounce(
                                     onTap: () {
-                                      HapticFeedback.selectionClick();
                                       setState(() => _filterType = filter);
                                       _applyFilterNow(activePage);
                                     },
-                                    borderRadius: BorderRadius.circular(10),
                                     child: SizedBox(
-                                      width: 64,
+                                      width: 66,
                                       child: Column(
                                         children: [
-                                          Container(
+                                          AnimatedContainer(
+                                            duration: const Duration(
+                                              milliseconds: 180,
+                                            ),
                                             width: 56,
                                             height: 58,
                                             decoration: BoxDecoration(
                                               color: colors.surfaceSubtle,
                                               borderRadius:
-                                                  BorderRadius.circular(10),
+                                                  BorderRadius.circular(14),
                                               border: Border.all(
                                                 color: selected
                                                     ? colors.primary
                                                     : colors.border,
-                                                width: selected ? 2.2 : 1,
+                                                width: selected ? 2.4 : 1,
                                               ),
                                             ),
                                             clipBehavior: Clip.antiAlias,
@@ -817,8 +898,8 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
                                                     previewBytes,
                                                     fit: BoxFit.cover,
                                                   )
-                                                : Icon(
-                                                    Icons.image_outlined,
+                                                : PhosphorIcon(
+                                                    PhosphorIconsDuotone.image,
                                                     size: 20,
                                                     color: colors.textTertiary,
                                                   ),
@@ -845,22 +926,28 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
                             ),
                             const SizedBox(height: 6),
                             _AdjustmentSliderRow(
-                              label: 'Độ sáng',
+                              label: 'ความสว่าง',
                               valueLabel:
                                   '${(_brightness * 100).round() >= 0 ? '+' : ''}${(_brightness * 100).round()}',
                               value: _brightness,
                               min: -0.4,
                               max: 0.4,
-                              onChanged: (v) => setState(() => _brightness = v),
+                              onChanged: (v) {
+                                setState(() => _brightness = v);
+                                _scheduleFilterRender(activePage);
+                              },
                               onChangeEnd: (_) => _applyFilterNow(activePage),
                             ),
                             _AdjustmentSliderRow(
-                              label: 'Tương phản',
+                              label: 'ความคมชัด',
                               valueLabel: _contrast.toStringAsFixed(2),
                               value: _contrast,
                               min: 0.7,
                               max: 1.8,
-                              onChanged: (v) => setState(() => _contrast = v),
+                              onChanged: (v) {
+                                setState(() => _contrast = v);
+                                _scheduleFilterRender(activePage);
+                              },
                               onChangeEnd: (_) => _applyFilterNow(activePage),
                             ),
                             const SizedBox(height: 8),
@@ -876,18 +963,18 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
                                     });
                                     _applyFilterNow(activePage);
                                   },
-                                  child: const Text('Đặt lại gốc'),
+                                  child: const Text('รีเซ็ต'),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: FilledButton.icon(
                                     onPressed: () => _applyToAll(pages),
-                                    icon: const Icon(
-                                      Icons.done_all_rounded,
+                                    icon: const PhosphorIcon(
+                                      PhosphorIconsBold.checks,
                                       size: 18,
                                     ),
                                     label: const Text(
-                                      'Áp dụng cho tất cả trang',
+                                      'ใช้กับทุกหน้า',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
@@ -905,7 +992,7 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
               BusyOverlay(
                 visible: editorState.isBusy || _isRunningOcr,
                 message: _isRunningOcr
-                    ? 'Đang nhận diện chữ bằng Apple Vision...'
+                    ? 'กำลังอ่านข้อความด้วย Apple Vision...'
                     : editorState.message,
                 progress: _isRunningOcr ? null : editorState.progress,
               ),
@@ -919,14 +1006,14 @@ class _PagePreviewScreenState extends ConsumerState<PagePreviewScreen> {
 
 class _MenuRow extends StatelessWidget {
   const _MenuRow(this.icon, this.label);
-  final IconData icon;
+  final Object icon;
   final String label;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 18),
+        PhosphorIcon(icon, size: 18),
         const SizedBox(width: 10),
         Text(label),
       ],

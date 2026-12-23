@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../app/theme.dart';
+import 'motion_widgets.dart';
 
-/// Shows a clear Vietnamese permission dialog with a shortcut to iOS Settings.
+/// Shows a soft Thai permission dialog with a shortcut to iOS Settings.
 Future<void> showPermissionDeniedDialog(
   BuildContext context, {
   required String message,
@@ -11,15 +13,22 @@ Future<void> showPermissionDeniedDialog(
 }) async {
   final colors = context.colors;
   final title =
-      isCamera ? 'Cần quyền truy cập Camera' : 'Cần quyền truy cập Ảnh';
+      isCamera ? 'ต้องการสิทธิ์เข้าถึงกล้อง' : 'ต้องการสิทธิ์เข้าถึงรูปภาพ';
 
   await showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
-      icon: Icon(
-        isCamera ? Icons.camera_alt_outlined : Icons.photo_library_outlined,
-        color: colors.danger,
-        size: 32,
+      icon: Center(
+        child: PastelIconBadge(
+          icon: isCamera
+              ? PhosphorIconsDuotone.camera
+              : PhosphorIconsDuotone.images,
+          backgroundColor: colors.dangerContainer,
+          iconColor: colors.danger,
+          size: 56,
+          iconSize: 28,
+          radius: 18,
+        ),
       ),
       title: Text(title, textAlign: TextAlign.center),
       content: Text(
@@ -32,14 +41,14 @@ Future<void> showPermissionDeniedDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Để sau'),
+          child: const Text('ไว้ทีหลัง'),
         ),
         FilledButton(
           onPressed: () {
             Navigator.of(ctx).pop();
             openAppSettings();
           },
-          child: const Text('Mở Cài đặt'),
+          child: const Text('เปิดการตั้งค่า'),
         ),
       ],
     ),

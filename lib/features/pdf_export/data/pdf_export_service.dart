@@ -7,6 +7,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../../core/services/file_storage_service.dart';
 import '../../../core/services/image_filter_service.dart';
 import '../../../core/services/isolate_runner.dart';
+import '../../../core/services/native_image_bridge.dart';
 import '../../../core/services/watermark_renderer.dart';
 import '../../../core/utils/filename_sanitizer.dart';
 import '../../documents/domain/document_models.dart';
@@ -55,9 +56,10 @@ final class _PdfBuildJob {
   final Uint8List? watermarkPng;
 }
 
-/// Builds multi-page PDF files inside a background Isolate on native platforms
-/// directly from `originalImagePath`, compositing filter, rotation, overlays
-/// (signature/redact), and Vietnamese diagonal watermark.
+/// High-speed PDF builder:
+/// - On **iOS** (when no overlays require Dart composition): calls native Swift
+///   parallel **`UIGraphicsPDFRenderer`** with Core Text Thai watermarks & page numbers.
+/// - Otherwise (or on Android / Web / tests): runs pure-Dart Isolate engine.
 class PdfExportService {
   const PdfExportService(this._storage);
 
@@ -69,13 +71,50 @@ class PdfExportService {
     required PdfExportOptions options,
   }) async {
     if (pages.isEmpty) {
-      throw StateError('Tài liệu chưa có trang nào để xuất PDF.');
+      throw StateError('ยังไม่มีหน้าเอกสารสำหรับส่งออก PDF');
     }
 
     final sorted = [...pages]..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
     final safePdfName = FilenameSanitizer.ensurePdfExtension(options.fileName);
     final exportsDir = await _storage.exportsDir(documentId);
     final outputPath = FileStorageService.joinPath(exportsDir, safePdfName);
+
+    final hasOverlays = sorted.any((p) => p.overlays.isNotEmpty);
+    if (NativeImageBridge.isSupported && !hasOverlays) {
+      final nativeResult = await NativeImageBridge.exportPdfNative(
+        pages: sorted
+            .map(
+              (p) => {
+                'originalPath': p.originalImagePath,
+                'cachedProcessedPath': p.processedImagePath,
+                'filterType': p.filterType.name,
+                'brightness': p.brightness,
+                'contrast': p.contrast,
+                'sharpness': 0.25,
+                'rotationQuarterTurns': p.rotationQuarterTurns,
+              },
+            )
+            .toList(),
+        outputPath: outputPath,
+        paperSize: options.paperSize.name,
+        maxDimension: options.compression.maxDimension,
+        jpegQuality: options.compression.jpegQuality,
+        addMargin: options.addMargin,
+        showPageNumbers: options.showPageNumbers,
+        autoOrientation: options.autoOrientation,
+        watermarkText: options.watermarkEnabled ? options.watermarkText : null,
+        watermarkOpacity: options.watermarkOpacity,
+        watermarkFontSize: options.watermarkFontSize,
+      );
+      if (nativeResult != null) {
+        await _storage.clearOldExports(documentId, keepPath: nativeResult.filePath);
+        return PdfExportResult(
+          filePath: nativeResult.filePath,
+          byteLength: nativeResult.byteLength,
+          pageCount: sorted.length,
+        );
+      }
+    }
 
     Uint8List? watermarkPng;
     if (options.watermarkEnabled && options.watermarkText.trim().isNotEmpty) {
@@ -109,8 +148,6 @@ class PdfExportService {
     );
   }
 
-  /// Renders a single page with filter, rotation, and overlays (used when saving
-  /// JPG/PNG directly to the iOS Photo Library).
   static Future<Uint8List> renderSinglePageBytes(
     DocumentPageItem page, {
     int maxDimension = 2480,
@@ -142,7 +179,6 @@ class PdfExportService {
     });
   }
 
-  /// Exposed static helper so unit tests can build PDFs directly from temp files.
   static Future<Uint8List> buildPdfBytesForTesting({
     required List<DocumentPageItem> pages,
     required PdfExportOptions options,

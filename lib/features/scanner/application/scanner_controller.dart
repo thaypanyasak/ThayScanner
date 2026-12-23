@@ -60,7 +60,7 @@ class ScannerController extends Notifier<ScannerState> {
     state = ScannerState(
       isBusy: true,
       statusMessage:
-          fromGallery ? 'Đang mở Thư viện ảnh...' : 'Đang mở trình quét...',
+          fromGallery ? 'กำลังเปิดคลังรูปภาพ...' : 'กำลังเปิดกล้องสแกน...',
     );
 
     try {
@@ -100,7 +100,7 @@ class ScannerController extends Notifier<ScannerState> {
         if (_disposed) return const AppCancelled();
         state = ScannerState(
           isBusy: true,
-          statusMessage: 'Đang lưu trang ${i + 1} / ${imagePaths.length}...',
+          statusMessage: 'กำลังบันทึกหน้า ${i + 1} / ${imagePaths.length}...',
           progress: (i + 0.5) / imagePaths.length,
         );
 
@@ -144,7 +144,7 @@ class ScannerController extends Notifier<ScannerState> {
       if (_disposed) return const AppCancelled();
       state = const ScannerState(
         isBusy: true,
-        statusMessage: 'Đang lưu tài liệu...',
+        statusMessage: 'กำลังบันทึกเอกสาร...',
         progress: 1.0,
       );
 
@@ -168,7 +168,7 @@ class ScannerController extends Notifier<ScannerState> {
       return AppSuccess(documentId);
     } catch (e) {
       if (!_disposed) state = ScannerState.idle;
-      return AppFailure('Không thể lưu ảnh đã quét: $e', e);
+      return AppFailure('ไม่สามารถบันทึกรูปภาพที่สแกนได้: $e', e);
     }
   }
 
@@ -182,7 +182,7 @@ class ScannerController extends Notifier<ScannerState> {
     if (state.isBusy) return const AppCancelled();
     state = const ScannerState(
       isBusy: true,
-      statusMessage: 'Đang ghép CCCD 2 mặt lên khổ A4...',
+      statusMessage: 'กำลังรวมบัตรประชาชนหน้า–หลังลงกระดาษ A4...',
     );
 
     try {
@@ -232,7 +232,7 @@ class ScannerController extends Notifier<ScannerState> {
       return AppSuccess(documentId);
     } catch (e) {
       if (!_disposed) state = ScannerState.idle;
-      return AppFailure('Không thể ghép ảnh CCCD 2 mặt: $e', e);
+      return AppFailure('ไม่สามารถรวมรูปบัตรประชาชนได้: $e', e);
     }
   }
 }

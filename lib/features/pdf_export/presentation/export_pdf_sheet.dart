@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gal/gal.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -30,10 +31,7 @@ Future<void> showExportPdfSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => ExportPdfSheet(
-      document: document,
-      pages: pages,
-    ),
+    builder: (_) => ExportPdfSheet(document: document, pages: pages),
   );
 }
 
@@ -70,7 +68,7 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
     _nameController = TextEditingController(
       text: FilenameSanitizer.sanitize(widget.document.title),
     );
-    _watermarkController = TextEditingController(text: 'BẢN SAO');
+    _watermarkController = TextEditingController(text: 'สำเนา');
     _paperSize = defaults.defaultPaperSize;
     _compression = defaults.defaultCompression;
   }
@@ -111,7 +109,7 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể xuất PDF: $e')),
+          SnackBar(content: Text('ไม่สามารถส่งออก PDF ได้: $e')),
         );
       }
       return null;
@@ -133,15 +131,15 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
         builder: (ctx) => Scaffold(
           appBar: AppBar(
             title: Text(
-              'Xem trước PDF',
+              'ตัวอย่างไฟล์ PDF',
               style: Theme.of(ctx).textTheme.titleLarge,
             ),
             actions: [
               if (!kIsWeb)
                 IconButton(
-                  tooltip: 'Mở bằng ứng dụng khác',
+                  tooltip: 'เปิดด้วยแอปอื่น',
                   onPressed: () => OpenFilex.open(result.filePath),
-                  icon: const Icon(Icons.open_in_new_rounded),
+                  icon: const PhosphorIcon(PhosphorIconsRegular.arrowSquareOut),
                 ),
             ],
           ),
@@ -184,7 +182,7 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Đã xuất PDF (${result.pageCount} trang · ${DateFormatter.formatFileSize(result.byteLength)})',
+          'ส่งออก PDF สำเร็จ (${result.pageCount} หน้า · ${DateFormatter.formatFileSize(result.byteLength)})',
         ),
       ),
     );
@@ -194,7 +192,7 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
     if (kIsWeb) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Lưu vào Thư viện ảnh chỉ hỗ trợ trên iOS/Android.'),
+          content: Text('การบันทึกลงคลังรูปภาพรองรับเฉพาะ iOS / Android'),
         ),
       );
       return;
@@ -207,9 +205,7 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
         if (!granted) {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Chưa có quyền lưu ảnh vào Thư viện.'),
-              ),
+              const SnackBar(content: Text('ยังไม่ได้รับสิทธิ์บันทึกรูปภาพ')),
             );
           }
           return;
@@ -223,13 +219,13 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Đã lưu ${widget.pages.length} ảnh vào Thư viện.'),
+          content: Text('บันทึก ${widget.pages.length} รูปลงคลังเรียบร้อยแล้ว'),
         ),
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể lưu ảnh: $e')),
+          SnackBar(content: Text('ไม่สามารถบันทึกรูปภาพได้: $e')),
         );
       }
     } finally {
@@ -242,8 +238,10 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
     final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    final safeFileName = FilenameSanitizer.ensurePdfExtension(_nameController.text);
-    final estimatedBytes = _buildOptions().estimateBytesForPages(widget.pages.length);
+    final safeFileName =
+        FilenameSanitizer.ensurePdfExtension(_nameController.text);
+    final estimatedBytes =
+        _buildOptions().estimateBytesForPages(widget.pages.length);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 4, 16, 16 + bottomInset),
@@ -252,10 +250,10 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Xuất & Chia sẻ PDF', style: textTheme.titleLarge),
+            Text('ส่งออกและแชร์ PDF', style: textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
-              '${widget.pages.length} trang · Ước tính ~${DateFormatter.formatFileSize(estimatedBytes)} · $safeFileName',
+              '${widget.pages.length} หน้า · ประมาณ ~${DateFormatter.formatFileSize(estimatedBytes)} · $safeFileName',
               style: textTheme.bodySmall,
             ),
             const SizedBox(height: AppSpacing.md),
@@ -264,13 +262,13 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
               controller: _nameController,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
-                labelText: 'Tên file PDF',
+                labelText: 'ชื่อไฟล์ PDF',
                 suffixText: '.pdf',
               ),
             ),
             const SizedBox(height: AppSpacing.md),
 
-            Text('Khổ giấy', style: textTheme.labelLarge),
+            Text('ขนาดกระดาษ', style: textTheme.labelLarge),
             const SizedBox(height: 8),
             SegmentedButton<PdfPaperSize>(
               segments: PdfPaperSize.values
@@ -289,7 +287,7 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
             ),
             const SizedBox(height: AppSpacing.md),
 
-            Text('Chất lượng nén', style: textTheme.labelLarge),
+            Text('คุณภาพไฟล์', style: textTheme.labelLarge),
             const SizedBox(height: 8),
             SegmentedButton<PdfCompressionPreset>(
               segments: PdfCompressionPreset.values
@@ -308,33 +306,33 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              '${_compression.subtitle} · Ước tính ~${DateFormatter.formatFileSize(estimatedBytes)}',
+              '${_compression.subtitle} · ประมาณ ~${DateFormatter.formatFileSize(estimatedBytes)}',
               style: textTheme.bodySmall?.copyWith(color: colors.textTertiary),
             ),
             const SizedBox(height: AppSpacing.xs),
 
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Thêm lề trắng nhỏ'),
+              title: const Text('เพิ่มขอบขาวรอบหน้า'),
               value: _addMargin,
               onChanged: (v) => setState(() => _addMargin = v),
             ),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Đánh số trang (1 / N)'),
+              title: const Text('แสดงเลขหน้า (1 / N)'),
               value: _showPageNumbers,
               onChanged: (v) => setState(() => _showPageNumbers = v),
             ),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Tự động xoay ngang / dọc'),
+              title: const Text('หมุนแนวตั้ง / แนวนอนอัตโนมัติ'),
               value: _autoOrientation,
               onChanged: (v) => setState(() => _autoOrientation = v),
             ),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Đóng dấu Watermark chéo'),
-              subtitle: const Text('Khuyên dùng cho CCCD, giấy tờ tùy thân'),
+              title: const Text('ใส่ลายน้ำคาดเฉียง'),
+              subtitle: const Text('แนะนำสำหรับสำเนาบัตรประชาชนและเอกสารสำคัญ'),
               value: _watermarkEnabled,
               onChanged: (v) => setState(() => _watermarkEnabled = v),
             ),
@@ -344,7 +342,7 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
                 controller: _watermarkController,
                 onChanged: (_) => setState(() {}),
                 decoration: const InputDecoration(
-                  labelText: 'Nội dung watermark',
+                  labelText: 'ข้อความลายน้ำ',
                 ),
               ),
               const SizedBox(height: 8),
@@ -365,7 +363,7 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
               ),
               Row(
                 children: [
-                  Text('Độ mờ:', style: textTheme.bodySmall),
+                  Text('ความโปร่งใส:', style: textTheme.bodySmall),
                   Expanded(
                     child: Slider(
                       value: _watermarkOpacity,
@@ -396,7 +394,7 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
                       child: CircularProgressIndicator(strokeWidth: 2.4),
                     ),
                     SizedBox(width: 12),
-                    Text('Đang xử lý tài liệu...'),
+                    Text('กำลังสร้างไฟล์ PDF...'),
                   ],
                 ),
               )
@@ -406,16 +404,22 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: _previewPdf,
-                      icon: const Icon(Icons.visibility_outlined, size: 18),
-                      label: const Text('Xem trước'),
+                      icon: const PhosphorIcon(
+                        PhosphorIconsRegular.eye,
+                        size: 18,
+                      ),
+                      label: const Text('ดูตัวอย่าง'),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: _sharePdf,
-                      icon: const Icon(Icons.ios_share_rounded, size: 18),
-                      label: const Text('Chia sẻ PDF'),
+                      icon: const PhosphorIcon(
+                        PhosphorIconsBold.export,
+                        size: 18,
+                      ),
+                      label: const Text('แชร์ PDF'),
                     ),
                   ),
                 ],
@@ -424,9 +428,12 @@ class _ExportPdfSheetState extends ConsumerState<ExportPdfSheet> {
                 const SizedBox(height: 8),
                 TextButton.icon(
                   onPressed: _saveAllImagesToGallery,
-                  icon: const Icon(Icons.save_alt_rounded, size: 18),
+                  icon: const PhosphorIcon(
+                    PhosphorIconsRegular.downloadSimple,
+                    size: 18,
+                  ),
                   label: Text(
-                    'Lưu ${widget.pages.length} ảnh vào Thư viện iOS/Android',
+                    'บันทึกทั้ง ${widget.pages.length} รูปลงคลังภาพ',
                   ),
                 ),
               ],

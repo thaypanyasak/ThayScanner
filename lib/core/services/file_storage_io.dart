@@ -113,7 +113,7 @@ class FileStorageService {
     if (VirtualFileStore.isVirtual(sourcePath)) {
       final bytes = VirtualFileStore.get(sourcePath);
       if (bytes == null) {
-        throw FileSystemException('Không tìm thấy ảnh nguồn.', sourcePath);
+        throw FileSystemException('ไม่พบรูปต้นฉบับ', sourcePath);
       }
       await File(targetPath).writeAsBytes(bytes, flush: true);
       return targetPath;
@@ -121,7 +121,7 @@ class FileStorageService {
 
     final source = File(sourcePath);
     if (!await source.exists()) {
-      throw FileSystemException('Không tìm thấy ảnh nguồn.', sourcePath);
+      throw FileSystemException('ไม่พบรูปต้นฉบับ', sourcePath);
     }
     await source.copy(targetPath);
     return targetPath;
@@ -368,7 +368,7 @@ class FileStorageService {
     if (VirtualFileStore.isVirtual(path)) {
       final bytes = VirtualFileStore.get(path);
       if (bytes == null) {
-        throw FileSystemException('Không tìm thấy ảnh.', path);
+        throw FileSystemException('ไม่พบรูปภาพ', path);
       }
       return bytes;
     }
@@ -379,7 +379,7 @@ class FileStorageService {
     if (VirtualFileStore.isVirtual(path)) {
       final bytes = VirtualFileStore.get(path);
       if (bytes == null) {
-        throw FileSystemException('Không tìm thấy ảnh.', path);
+        throw FileSystemException('ไม่พบรูปภาพ', path);
       }
       return bytes;
     }

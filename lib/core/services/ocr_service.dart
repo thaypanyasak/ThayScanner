@@ -17,12 +17,12 @@ class PlatformOcrService implements OcrService {
   Future<AppResult<String>> recognizeText(String imagePath) async {
     if (kIsWeb) {
       return const AppFailure(
-        'Nhận diện chữ (OCR) offline chỉ hỗ trợ trực tiếp trên iPhone (Apple Vision).',
+        'การอ่านข้อความ (OCR) แบบออฟไลน์รองรับเฉพาะบน iPhone (Apple Vision)',
       );
     }
     if (defaultTargetPlatform != TargetPlatform.iOS) {
       return const AppFailure(
-        'Nhận diện chữ (OCR) offline hiện chỉ hỗ trợ trên iOS (Apple Vision).',
+        'การอ่านข้อความ (OCR) แบบออฟไลน์รองรับเฉพาะบน iOS (Apple Vision)',
       );
     }
 
@@ -33,22 +33,22 @@ class PlatformOcrService implements OcrService {
       );
       final cleaned = (text ?? '').trim();
       if (cleaned.isEmpty) {
-        return const AppFailure('Không phát hiện văn bản rõ ràng trên trang này.');
+        return const AppFailure('ไม่พบข้อความที่ชัดเจนในหน้านี้');
       }
       return AppSuccess(cleaned);
     } on PlatformException catch (e) {
       return AppFailure(
         e.message?.isNotEmpty == true
             ? e.message!
-            : 'Không thể nhận diện chữ trên thiết bị này.',
+            : 'ไม่สามารถอ่านข้อความบนอุปกรณ์นี้ได้',
         e,
       );
     } on MissingPluginException {
       return const AppFailure(
-        'Module Apple Vision OCR chưa sẵn sàng trên nền tảng hiện tại.',
+        'โมดูล Apple Vision OCR ยังไม่พร้อมใช้งานบนแพลตฟอร์มนี้',
       );
     } catch (e) {
-      return AppFailure('Lỗi nhận diện chữ: $e', e);
+      return AppFailure('เกิดข้อผิดพลาดในการอ่านข้อความ: $e', e);
     }
   }
 }

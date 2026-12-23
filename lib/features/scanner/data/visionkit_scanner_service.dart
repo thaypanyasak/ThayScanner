@@ -21,7 +21,7 @@ class VisionKitScannerService implements DocumentScannerService {
       if (status.isPermanentlyDenied || status.isRestricted) {
         return const AppPermissionDenied(
           message:
-              'SmartScan chưa có quyền sử dụng Camera. Hãy bật quyền Camera trong phần Cài đặt để quét tài liệu.',
+              'SmartScan ยังไม่ได้รับสิทธิ์ใช้กล้อง กรุณาเปิดสิทธิ์กล้องในการตั้งค่าเพื่อสแกนเอกสาร',
           isCamera: true,
         );
       }
@@ -48,7 +48,7 @@ class VisionKitScannerService implements DocumentScannerService {
           msg.contains('denied')) {
         return const AppPermissionDenied(
           message:
-              'Vui lòng cấp quyền Camera trong Cài đặt để quét tài liệu.',
+              'กรุณาอนุญาตสิทธิ์กล้องในการตั้งค่าเพื่อสแกนเอกสาร',
           isCamera: true,
         );
       }
@@ -59,13 +59,13 @@ class VisionKitScannerService implements DocumentScannerService {
           msg.contains('camera') ||
           msg.contains('simulator')) {
         return const AppFailure(
-          'Thiết bị hiện tại không có Camera khả dụng (ví dụ: iOS Simulator). Bạn có thể thử trên iPhone thật hoặc nhập ảnh từ thư viện.',
+          'อุปกรณ์นี้ไม่มีกล้องที่ใช้งานได้ (เช่น iOS Simulator) กรุณาทดสอบบน iPhone จริงหรือนำเข้ารูปภาพจากคลัง',
         );
       }
       return AppFailure(
         e.message?.isNotEmpty == true
             ? e.message!
-            : 'Không thể khởi động trình quét tài liệu.',
+            : 'ไม่สามารถเปิดเครื่องสแกนเอกสารได้',
         e,
       );
     } catch (e) {
@@ -73,11 +73,11 @@ class VisionKitScannerService implements DocumentScannerService {
       if (text.contains('permission')) {
         return const AppPermissionDenied(
           message:
-              'SmartScan cần quyền truy cập Camera để quét tài liệu. Hãy mở Cài đặt để cấp quyền.',
+              'SmartScan ต้องการสิทธิ์ใช้กล้องเพื่อสแกนเอกสาร กรุณาเปิดการตั้งค่าเพื่ออนุญาต',
           isCamera: true,
         );
       }
-      return AppFailure('Đã xảy ra lỗi khi quét tài liệu: $e', e);
+      return AppFailure('เกิดข้อผิดพลาดขณะสแกนเอกสาร: $e', e);
     }
   }
 
@@ -91,7 +91,7 @@ class VisionKitScannerService implements DocumentScannerService {
       if (photoStatus.isPermanentlyDenied || photoStatus.isRestricted) {
         return const AppPermissionDenied(
           message:
-              'SmartScan chưa có quyền truy cập Thư viện ảnh. Hãy bật quyền Ảnh trong phần Cài đặt.',
+              'SmartScan ยังไม่ได้รับสิทธิ์เข้าถึงคลังรูปภาพ กรุณาเปิดสิทธิ์รูปภาพในการตั้งค่า',
           isCamera: false,
         );
       }
@@ -122,18 +122,18 @@ class VisionKitScannerService implements DocumentScannerService {
           msg.contains('denied')) {
         return const AppPermissionDenied(
           message:
-              'Vui lòng cấp quyền truy cập Thư viện ảnh trong Cài đặt để nhập ảnh.',
+              'กรุณาอนุญาตสิทธิ์เข้าถึงคลังรูปภาพในการตั้งค่าเพื่อนำเข้ารูปภาพ',
           isCamera: false,
         );
       }
       return AppFailure(
         e.message?.isNotEmpty == true
             ? e.message!
-            : 'Không thể mở Thư viện ảnh.',
+            : 'ไม่สามารถเปิดคลังรูปภาพได้',
         e,
       );
     } catch (e) {
-      return AppFailure('Đã xảy ra lỗi khi nhập ảnh từ thư viện: $e', e);
+      return AppFailure('เกิดข้อผิดพลาดขณะนำเข้ารูปภาพ: $e', e);
     }
   }
 }

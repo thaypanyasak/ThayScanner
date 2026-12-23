@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../core/widgets/motion_widgets.dart';
 import '../../../../core/widgets/platform_image.dart';
 import '../../domain/document_models.dart';
 
@@ -12,7 +14,7 @@ enum DocumentCardAction {
   delete,
 }
 
-/// Paper-first document card supporting both Grid and List layouts.
+/// Soft minimal document card supporting Grid & List views with Hero cover transition.
 class DocumentCard extends StatelessWidget {
   const DocumentCard({
     super.key,
@@ -31,106 +33,104 @@ class DocumentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return isGrid ? _buildGridCard(context) : _buildListCard(context);
+    return CuteTapBounce(
+      onTap: onTap,
+      scaleDown: 0.96,
+      child: isGrid ? _buildGridCard(context) : _buildListCard(context),
+    );
   }
 
   Widget _buildGridCard(BuildContext context) {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
 
-    return Material(
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-      child: InkWell(
-        onTap: onTap,
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-            border: Border.all(color: colors.border),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Container(
-                  color: colors.surfaceSubtle,
-                  padding: const EdgeInsets.all(AppSpacing.xs),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(
-                          AppSpacing.thumbnailRadius,
-                        ),
-                        child: _ThumbnailImage(
-                          path: document.coverThumbnailPath,
-                        ),
+        boxShadow: colors.softShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Container(
+              color: colors.surfaceSubtle,
+              padding: const EdgeInsets.all(10),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Hero(
+                    tag: 'doc-cover-${document.id}',
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(
+                        AppSpacing.thumbnailRadius,
                       ),
-                      Positioned(
-                        right: 6,
-                        bottom: 6,
-                        child: _PageCountBadge(count: document.pageCount),
+                      child: _ThumbnailImage(
+                        path: document.coverThumbnailPath,
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 6,
+                    bottom: 6,
+                    child: _PageCountBadge(count: document.pageCount),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        document.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleMedium?.copyWith(fontSize: 13.5),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          if (folder != null) ...[
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: AppTheme.parseHex(folder!.colorHex),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                          ],
+                          Expanded(
+                            child: Text(
+                              DateFormatter.formatUpdatedAt(document.updatedAt),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodySmall?.copyWith(
+                                fontSize: 11,
+                                color: colors.textTertiary,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            document.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleMedium?.copyWith(fontSize: 13.5),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              if (folder != null) ...[
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: AppTheme.parseHex(folder!.colorHex),
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 5),
-                              ],
-                              Expanded(
-                                child: Text(
-                                  DateFormatter.formatUpdatedAt(
-                                    document.updatedAt,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.bodySmall?.copyWith(
-                                    fontSize: 11,
-                                    color: colors.textTertiary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    _OverflowMenuButton(onAction: onAction),
-                  ],
-                ),
-              ),
-            ],
+                _OverflowMenuButton(onAction: onAction),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -139,78 +139,74 @@ class DocumentCard extends StatelessWidget {
     final colors = context.colors;
     final textTheme = Theme.of(context).textTheme;
 
-    return Material(
-      color: colors.surface,
-      borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-      child: InkWell(
-        onTap: onTap,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      decoration: BoxDecoration(
+        color: colors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-            border: Border.all(color: colors.border),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 54,
-                height: 72,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: Container(
-                    color: colors.surfaceSubtle,
-                    child: _ThumbnailImage(path: document.coverThumbnailPath),
-                  ),
+        boxShadow: colors.softShadow,
+      ),
+      child: Row(
+        children: [
+          Hero(
+            tag: 'doc-cover-${document.id}',
+            child: SizedBox(
+              width: 56,
+              height: 74,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  color: colors.surfaceSubtle,
+                  child: _ThumbnailImage(path: document.coverThumbnailPath),
                 ),
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      document.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${document.pageCount} trang · ${DateFormatter.formatUpdatedAt(document.updatedAt)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodySmall,
-                    ),
-                    if (folder != null) ...[
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: AppTheme.parseHex(folder!.colorHex),
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            folder!.name,
-                            style: textTheme.labelSmall?.copyWith(
-                              color: colors.textSecondary,
-                            ),
-                          ),
-                        ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  document.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.titleMedium,
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '${document.pageCount} หน้า · ${DateFormatter.formatUpdatedAt(document.updatedAt)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall,
+                ),
+                if (folder != null) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: AppTheme.parseHex(folder!.colorHex),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        folder!.name,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colors.textSecondary,
+                        ),
                       ),
                     ],
-                  ],
-                ),
-              ),
-              _OverflowMenuButton(onAction: onAction),
-            ],
+                  ),
+                ],
+              ],
+            ),
           ),
-        ),
+          _OverflowMenuButton(onAction: onAction),
+        ],
       ),
     );
   }
@@ -226,8 +222,8 @@ class _ThumbnailImage extends StatelessWidget {
     final colors = context.colors;
     if (path == null || path!.isEmpty) {
       return Center(
-        child: Icon(
-          Icons.description_outlined,
+        child: PhosphorIcon(
+          PhosphorIconsDuotone.fileText,
           size: 32,
           color: colors.textTertiary,
         ),
@@ -237,10 +233,10 @@ class _ThumbnailImage extends StatelessWidget {
     return PlatformImage(
       path: path!,
       fit: BoxFit.cover,
-      cacheWidth: 320,
+      cacheWidth: 360,
       errorBuilder: (_, __, ___) => Center(
-        child: Icon(
-          Icons.broken_image_outlined,
+        child: PhosphorIcon(
+          PhosphorIconsDuotone.imageBroken,
           size: 28,
           color: colors.textTertiary,
         ),
@@ -258,10 +254,10 @@ class _PageCountBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
         color: colors.badgeOverlay,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppSpacing.pillRadius),
       ),
       child: Text(
         '$count',
@@ -282,9 +278,10 @@ class _OverflowMenuButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return PopupMenuButton<DocumentCardAction>(
-      tooltip: 'Tùy chọn',
-      icon: Icon(
-        Icons.more_horiz_rounded,
+      tooltip: 'ตัวเลือก',
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      icon: PhosphorIcon(
+        PhosphorIconsBold.dotsThree,
         color: colors.textSecondary,
         size: 20,
       ),
@@ -294,9 +291,9 @@ class _OverflowMenuButton extends StatelessWidget {
           value: DocumentCardAction.rename,
           child: Row(
             children: [
-              Icon(Icons.edit_outlined, size: 18),
+              PhosphorIcon(PhosphorIconsRegular.pencilSimple, size: 18),
               SizedBox(width: 10),
-              Text('Đổi tên'),
+              Text('เปลี่ยนชื่อ'),
             ],
           ),
         ),
@@ -304,9 +301,9 @@ class _OverflowMenuButton extends StatelessWidget {
           value: DocumentCardAction.moveFolder,
           child: Row(
             children: [
-              Icon(Icons.drive_file_move_outlined, size: 18),
+              PhosphorIcon(PhosphorIconsRegular.folderSimplePlus, size: 18),
               SizedBox(width: 10),
-              Text('Di chuyển thư mục'),
+              Text('ย้ายโฟลเดอร์'),
             ],
           ),
         ),
@@ -314,9 +311,9 @@ class _OverflowMenuButton extends StatelessWidget {
           value: DocumentCardAction.exportPdf,
           child: Row(
             children: [
-              Icon(Icons.picture_as_pdf_outlined, size: 18),
+              PhosphorIcon(PhosphorIconsRegular.filePdf, size: 18),
               SizedBox(width: 10),
-              Text('Xuất PDF nhanh'),
+              Text('ส่งออก PDF ด่วน'),
             ],
           ),
         ),
@@ -324,9 +321,13 @@ class _OverflowMenuButton extends StatelessWidget {
           value: DocumentCardAction.delete,
           child: Row(
             children: [
-              Icon(Icons.delete_outline_rounded, size: 18, color: colors.danger),
+              PhosphorIcon(
+                PhosphorIconsRegular.trash,
+                size: 18,
+                color: colors.danger,
+              ),
               const SizedBox(width: 10),
-              Text('Xóa', style: TextStyle(color: colors.danger)),
+              Text('ลบ', style: TextStyle(color: colors.danger)),
             ],
           ),
         ),

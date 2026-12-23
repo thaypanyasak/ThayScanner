@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/services/core_providers.dart';
 import '../../../core/utils/date_formatter.dart';
-import '../../documents/application/documents_providers.dart';
-import '../../documents/domain/document_models.dart';
+import '../../../core/widgets/motion_widgets.dart';
+import '../application/documents_providers.dart';
+import '../domain/document_models.dart';
 
 /// Trash screen displaying soft-deleted documents (kept up to 30 days).
 class TrashScreen extends ConsumerWidget {
@@ -17,19 +19,19 @@ class TrashScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Dọn sạch thùng rác?'),
+        title: const Text('ล้างถังขยะทั้งหมด?'),
         content: const Text(
-          'Toàn bộ tài liệu trong thùng rác sẽ bị xóa vĩnh viễn và không thể khôi phục.',
+          'เอกสารทั้งหมดในถังขยะจะถูกลบอย่างถาวรและไม่สามารถกู้คืนได้',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Hủy'),
+            child: const Text('ยกเลิก'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: colors.danger),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Xóa tất cả'),
+            child: const Text('ลบทั้งหมด'),
           ),
         ],
       ),
@@ -40,7 +42,7 @@ class TrashScreen extends ConsumerWidget {
       final count = await ref.read(documentRepositoryProvider).emptyTrash();
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Đã xóa vĩnh viễn $count tài liệu.')),
+          SnackBar(content: Text('ลบถาวรแล้ว $count เอกสาร')),
         );
       }
     }
@@ -55,19 +57,17 @@ class TrashScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Xóa vĩnh viễn?'),
-        content: Text(
-          'Tài liệu "${doc.title}" sẽ bị xóa khỏi thiết bị vĩnh viễn.',
-        ),
+        title: const Text('ลบถาวร?'),
+        content: Text('เอกสาร "${doc.title}" จะถูกลบออกจากเครื่องถาวร'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Hủy'),
+            child: const Text('ยกเลิก'),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: colors.danger),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Xóa vĩnh viễn'),
+            child: const Text('ลบถาวร'),
           ),
         ],
       ),
@@ -87,7 +87,7 @@ class TrashScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Thùng rác'),
+        title: const Text('ถังขยะ'),
         actions: [
           trashedAsync.maybeWhen(
             data: (items) => items.isEmpty
@@ -95,7 +95,7 @@ class TrashScreen extends ConsumerWidget {
                 : TextButton(
                     onPressed: () => _confirmEmptyTrash(context, ref),
                     child: Text(
-                      'Dọn sạch',
+                      'ล้างถังขยะ',
                       style: TextStyle(color: colors.danger),
                     ),
                   ),
@@ -105,7 +105,7 @@ class TrashScreen extends ConsumerWidget {
       ),
       body: trashedAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Lỗi: $err')),
+        error: (err, _) => Center(child: Text('เกิดข้อผิดพลาด: $err')),
         data: (items) {
           if (items.isEmpty) {
             return Center(
@@ -114,16 +114,16 @@ class TrashScreen extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.delete_outline_rounded,
-                      size: 56,
-                      color: colors.textTertiary,
+                    FloatingEmptyBadge(
+                      icon: PhosphorIconsDuotone.trash,
+                      backgroundColor: colors.surfaceSubtle,
+                      iconColor: colors.textTertiary,
                     ),
                     const SizedBox(height: AppSpacing.md),
-                    Text('Thùng rác trống', style: textTheme.titleLarge),
+                    Text('ถังขยะว่างเปล่า', style: textTheme.titleLarge),
                     const SizedBox(height: 6),
                     Text(
-                      'Tài liệu đã xóa sẽ được giữ ở đây 30 ngày trước khi tự động xóa vĩnh viễn.',
+                      'เอกสารที่ลบจะถูกเก็บไว้ที่นี่ 30 วันก่อนถูกลบถาวรอัตโนมัติ',
                       style: textTheme.bodySmall,
                       textAlign: TextAlign.center,
                     ),
@@ -143,53 +143,62 @@ class TrashScreen extends ConsumerWidget {
                   ? DateFormatter.formatUpdatedAt(doc.deletedAt!)
                   : '';
 
-              return Container(
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-                  border: Border.all(color: colors.border),
-                ),
-                child: ListTile(
-                  leading: const Icon(Icons.description_outlined),
-                  title: Text(
-                    doc.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+              return StaggeredEntrance(
+                index: index,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
+                    boxShadow: colors.softShadow,
                   ),
-                  subtitle: Text('${doc.pageCount} trang · Đã xóa $deletedDate'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: 'Khôi phục',
-                        onPressed: () async {
-                          await HapticFeedback.lightImpact();
-                          await ref
-                              .read(documentRepositoryProvider)
-                              .restoreFromTrash(doc.id);
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Đã khôi phục "${doc.title}".'),
-                              ),
-                            );
-                          }
-                        },
-                        icon: Icon(
-                          Icons.restore_rounded,
-                          color: colors.primary,
+                  child: ListTile(
+                    leading: PastelIconBadge(
+                      icon: PhosphorIconsDuotone.fileText,
+                      backgroundColor: colors.surfaceSubtle,
+                      iconColor: colors.textSecondary,
+                    ),
+                    title: Text(
+                      doc.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    subtitle: Text('${doc.pageCount} หน้า · ลบเมื่อ $deletedDate'),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: 'กู้คืน',
+                          onPressed: () async {
+                            await HapticFeedback.lightImpact();
+                            await ref
+                                .read(documentRepositoryProvider)
+                                .restoreFromTrash(doc.id);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('กู้คืน "${doc.title}" แล้ว'),
+                                ),
+                              );
+                            }
+                          },
+                          icon: PhosphorIcon(
+                            PhosphorIconsBold.arrowCounterClockwise,
+                            color: colors.primary,
+                            size: 20,
+                          ),
                         ),
-                      ),
-                      IconButton(
-                        tooltip: 'Xóa vĩnh viễn',
-                        onPressed: () =>
-                            _confirmDeleteForever(context, ref, doc),
-                        icon: Icon(
-                          Icons.delete_forever_outlined,
-                          color: colors.danger,
+                        IconButton(
+                          tooltip: 'ลบถาวร',
+                          onPressed: () =>
+                              _confirmDeleteForever(context, ref, doc),
+                          icon: PhosphorIcon(
+                            PhosphorIconsRegular.trash,
+                            color: colors.danger,
+                            size: 20,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               );

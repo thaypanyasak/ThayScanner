@@ -65,7 +65,7 @@ class VisionKitScannerService implements DocumentScannerService {
         }
       } catch (e) {
         if (!completer.isCompleted) {
-          completer.complete(AppFailure('Không thể đọc ảnh đã chọn: $e', e));
+          completer.complete(AppFailure('ไม่สามารถอ่านรูปภาพที่เลือกได้: $e', e));
         }
       }
     });

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../core/constants/app_constants.dart';
 import '../core/services/app_lock_service.dart';
 import '../core/services/core_providers.dart';
+import '../core/widgets/motion_widgets.dart';
 import '../features/settings/application/settings_controller.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -35,7 +37,6 @@ class _SmartScanAppState extends ConsumerState<SmartScanApp>
   }
 
   Future<void> _runStartupMaintenance() async {
-    // Auto-purge trash older than 30 days on app startup.
     try {
       await ref.read(documentRepositoryProvider).purgeExpiredTrash();
     } catch (_) {
@@ -61,7 +62,9 @@ class _SmartScanAppState extends ConsumerState<SmartScanApp>
   }
 
   Future<void> _unlock() async {
-    final ok = await _lockService.authenticate();
+    final ok = await _lockService.authenticate(
+      reason: 'ยืนยันตัวตนเพื่อปลดล็อก SmartScan',
+    );
     if (!mounted) return;
     if (ok) {
       setState(() => _locked = false);
@@ -82,11 +85,8 @@ class _SmartScanAppState extends ConsumerState<SmartScanApp>
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
       routerConfig: router,
-      locale: const Locale('vi'),
-      supportedLocales: const [
-        Locale('vi'),
-        Locale('en'),
-      ],
+      locale: const Locale('th'),
+      supportedLocales: const [Locale('th')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -105,21 +105,27 @@ class _SmartScanAppState extends ConsumerState<SmartScanApp>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.lock_rounded,
-                        size: 56,
-                        color: colors.primary,
+                      FloatingEmptyBadge(
+                        icon: PhosphorIconsDuotone.lockKey,
+                        backgroundColor: colors.primaryContainer,
+                        iconColor: colors.primary,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 18),
                       Text(
-                        'SmartScan đang khóa',
+                        'SmartScan ถูกล็อกอยู่',
                         style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      const SizedBox(height: 16),
-                      FilledButton.icon(
-                        onPressed: _unlock,
-                        icon: const Icon(Icons.fingerprint_rounded),
-                        label: const Text('Mở khóa'),
+                      const SizedBox(height: 18),
+                      CuteTapBounce(
+                        onTap: _unlock,
+                        child: FilledButton.icon(
+                          onPressed: _unlock,
+                          icon: const PhosphorIcon(
+                            PhosphorIconsBold.fingerprint,
+                            size: 20,
+                          ),
+                          label: const Text('ปลดล็อก'),
+                        ),
                       ),
                     ],
                   ),

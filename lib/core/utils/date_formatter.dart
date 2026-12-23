@@ -1,12 +1,12 @@
 import 'package:intl/intl.dart';
 
-/// Consistent Vietnamese date/time formatting helpers.
+/// Consistent Thai (`th`) date/time formatting helpers.
 final class DateFormatter {
   DateFormatter._();
 
-  static final DateFormat _defaultDocTitle = DateFormat('dd-MM-yyyy HH:mm');
-  static final DateFormat _compactScanTitle = DateFormat('yyyyMMdd_HHmm');
-  static final DateFormat _displayDateTime = DateFormat('dd/MM/yyyy · HH:mm');
+  static final DateFormat _defaultDocTitle = DateFormat('dd-MM-yyyy HH:mm', 'th');
+  static final DateFormat _compactScanTitle = DateFormat('yyyyMMdd_HHmm', 'th');
+  static final DateFormat _displayDateTime = DateFormat('dd/MM/yyyy · HH:mm', 'th');
 
   static String defaultDocumentTitle([
     DateTime? now,
@@ -16,7 +16,7 @@ final class DateFormatter {
     if (compactPattern) {
       return 'Scan_${_compactScanTitle.format(ts)}';
     }
-    return 'Tài liệu ${_defaultDocTitle.format(ts)}';
+    return 'เอกสาร ${_defaultDocTitle.format(ts)}';
   }
 
   static String formatUpdatedAt(DateTime dateTime) {

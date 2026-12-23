@@ -15,7 +15,7 @@ class ManualCropScreen extends StatefulWidget {
   const ManualCropScreen({
     super.key,
     required this.sourceImagePath,
-    this.title = 'Căn góc tài liệu',
+    this.title = 'ครอบตัดเอกสาร',
     this.showSkipButton = true,
   });
 
@@ -69,7 +69,7 @@ class _ManualCropScreenState extends State<ManualCropScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể tải ảnh để cắt: $e')),
+          SnackBar(content: Text('ไม่สามารถโหลดรูปภาพสำหรับครอบตัดได้: $e')),
         );
         Navigator.of(context).pop();
       }
@@ -147,7 +147,7 @@ class _ManualCropScreenState extends State<ManualCropScreen> {
       if (!mounted) return;
       setState(() => _isProcessing = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không thể cắt phối cảnh: $e')),
+        SnackBar(content: Text('ไม่สามารถครอบตัดได้: $e')),
       );
     }
   }
@@ -176,7 +176,7 @@ class _ManualCropScreenState extends State<ManualCropScreen> {
               onPressed:
                   _isProcessing ? null : () => Navigator.of(context).pop(null),
               child: const Text(
-                'Bỏ qua',
+                'ข้าม',
                 style: TextStyle(color: Colors.white70),
               ),
             ),
@@ -241,7 +241,7 @@ class _ManualCropScreenState extends State<ManualCropScreen> {
                                   });
                                 },
                           icon: const Icon(Icons.fullscreen_rounded, size: 18),
-                          label: const Text('Toàn ảnh'),
+                          label: const Text('ทั้งรูป'),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -258,7 +258,7 @@ class _ManualCropScreenState extends State<ManualCropScreen> {
                                   )
                                 : const Icon(Icons.crop_rounded, size: 18),
                             label: Text(
-                              _isProcessing ? 'Đang cắt...' : 'Áp dụng cắt',
+                              _isProcessing ? 'กำลังครอบตัด...' : 'ใช้การครอบตัด',
                             ),
                           ),
                         ),

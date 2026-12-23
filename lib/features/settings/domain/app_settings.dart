@@ -5,7 +5,7 @@ import '../../documents/domain/document_models.dart';
 import '../../pdf_export/domain/pdf_export_options.dart';
 
 enum TitlePatternPreset {
-  vietnameseDateTime('Tài liệu dd-MM-yyyy HH:mm'),
+  thaiDateTime('เอกสาร dd-MM-yyyy HH:mm'),
   compactScan('Scan_yyyyMMdd_HHmm');
 
   const TitlePatternPreset(this.patternLabel);
@@ -15,7 +15,7 @@ enum TitlePatternPreset {
     for (final v in TitlePatternPreset.values) {
       if (v.name == value) return v;
     }
-    return TitlePatternPreset.vietnameseDateTime;
+    return TitlePatternPreset.thaiDateTime;
   }
 }
 
@@ -28,7 +28,7 @@ final class AppSettings {
     this.themeMode = ThemeMode.system,
     this.sortOrder = DocumentSortOrder.newest,
     this.appLockEnabled = false,
-    this.titlePattern = TitlePatternPreset.vietnameseDateTime,
+    this.titlePattern = TitlePatternPreset.thaiDateTime,
   });
 
   final PdfPaperSize defaultPaperSize;

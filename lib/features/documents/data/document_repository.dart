@@ -47,7 +47,7 @@ class DocumentRepository implements DocumentRepositoryContract {
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
-      throw ArgumentError('Tên thư mục không được để trống.');
+      throw ArgumentError('ชื่อโฟลเดอร์ต้องไม่ว่างเปล่า');
     }
     final now = DateTime.now();
     final id = _uuid.v4();
@@ -75,7 +75,7 @@ class DocumentRepository implements DocumentRepositoryContract {
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
-      throw ArgumentError('Tên thư mục không được để trống.');
+      throw ArgumentError('ชื่อโฟลเดอร์ต้องไม่ว่างเปล่า');
     }
     await (_db.update(_db.folders)..where((t) => t.id.equals(folderId))).write(
       FoldersCompanion(
@@ -233,7 +233,7 @@ class DocumentRepository implements DocumentRepositoryContract {
       await _db.into(_db.documents).insert(
             DocumentsCompanion.insert(
               id: documentId,
-              title: title.trim().isEmpty ? 'Tài liệu mới' : title.trim(),
+              title: title.trim().isEmpty ? 'เอกสารใหม่' : title.trim(),
               folderId: Value(folderId),
               createdAt: now,
               updatedAt: now,
@@ -355,7 +355,7 @@ class DocumentRepository implements DocumentRepositoryContract {
     bool deleteOriginals = false,
   }) async {
     if (sourceDocumentIds.length < 2) {
-      throw ArgumentError('Cần chọn ít nhất 2 tài liệu để gộp.');
+      throw ArgumentError('ต้องเลือกอย่างน้อย 2 เอกสารเพื่อรวม');
     }
 
     final newDocId = _uuid.v4();

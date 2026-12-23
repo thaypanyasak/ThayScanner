@@ -8,7 +8,7 @@ enum PdfPaperSize {
   String get displayName => switch (this) {
         PdfPaperSize.a4 => 'A4',
         PdfPaperSize.letter => 'Letter',
-        PdfPaperSize.auto => 'Tự động',
+        PdfPaperSize.auto => 'อัตโนมัติ',
       };
 
   static PdfPaperSize fromName(String? value) {
@@ -20,9 +20,9 @@ enum PdfPaperSize {
 }
 
 enum PdfCompressionPreset {
-  compact(maxDimension: 1200, jpegQuality: 60, label: 'Nhỏ'),
-  balanced(maxDimension: 1800, jpegQuality: 78, label: 'Vừa'),
-  high(maxDimension: 2480, jpegQuality: 90, label: 'Cao');
+  compact(maxDimension: 1200, jpegQuality: 62, label: 'เล็ก'),
+  balanced(maxDimension: 1800, jpegQuality: 78, label: 'กลาง'),
+  high(maxDimension: 2480, jpegQuality: 90, label: 'สูง');
 
   const PdfCompressionPreset({
     required this.maxDimension,
@@ -35,9 +35,9 @@ enum PdfCompressionPreset {
   final String label;
 
   String get subtitle => switch (this) {
-        PdfCompressionPreset.compact => 'Dễ gửi email (≤1200px)',
-        PdfCompressionPreset.balanced => 'Cân bằng nét & nhẹ (≤1800px)',
-        PdfCompressionPreset.high => 'In ấn sắc nét (≤2480px)',
+        PdfCompressionPreset.compact => 'เล็ก (อีเมล ≤1200px)',
+        PdfCompressionPreset.balanced => 'กลาง (แนะนำ ≤1800px)',
+        PdfCompressionPreset.high => 'สูง (สำหรับพิมพ์ ≤2480px)',
       };
 
   static PdfCompressionPreset fromName(String? value) {
@@ -58,7 +58,7 @@ final class PdfExportOptions {
     this.showPageNumbers = false,
     this.autoOrientation = true,
     this.watermarkEnabled = false,
-    this.watermarkText = 'BẢN SAO',
+    this.watermarkText = 'สำเนา',
     this.watermarkOpacity = 0.22,
     this.watermarkFontSize = 48.0,
   });
@@ -75,12 +75,11 @@ final class PdfExportOptions {
   final double watermarkFontSize;
 
   static const List<String> watermarkPresets = [
-    'BẢN SAO',
-    'CHỈ DÙNG ĐỐI CHIẾU',
-    'BẢO MẬT',
+    'สำเนา',
+    'ใช้เพื่อตรวจสอบเท่านั้น',
+    'ความลับ',
   ];
 
-  /// Fast heuristic estimate for UI display before building the actual PDF.
   int estimateBytesForPages(int pageCount) {
     if (pageCount <= 0) return 0;
     final perPageKb = switch (compression) {

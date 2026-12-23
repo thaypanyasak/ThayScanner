@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// Real disk breakdown shown in Settings → Quản lý dung lượng.
+/// Real disk breakdown shown in Settings → Storage Manager.
 @immutable
 final class StorageBreakdown {
   const StorageBreakdown({

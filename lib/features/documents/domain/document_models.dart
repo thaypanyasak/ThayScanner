@@ -10,10 +10,10 @@ enum DocumentSortOrder {
   pageCountDesc;
 
   String get displayName => switch (this) {
-        DocumentSortOrder.newest => 'Mới nhất',
-        DocumentSortOrder.oldest => 'Cũ nhất',
-        DocumentSortOrder.titleAsc => 'Tên A–Z',
-        DocumentSortOrder.pageCountDesc => 'Nhiều trang nhất',
+        DocumentSortOrder.newest => 'ล่าสุด',
+        DocumentSortOrder.oldest => 'เก่าสุด',
+        DocumentSortOrder.titleAsc => 'ชื่อ ก–ฮ / A–Z',
+        DocumentSortOrder.pageCountDesc => 'หน้ามากที่สุด',
       };
 
   static DocumentSortOrder fromName(String? value) {

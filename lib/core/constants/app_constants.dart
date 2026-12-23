@@ -26,11 +26,11 @@ final class AppConstants {
 
   /// Default folder colors matching docs/design/MASTER.md.
   static const List<String> folderPaletteHex = <String>[
-    '#0A66C2', // Xanh dương
-    '#00A88F', // Xanh ngọc
-    '#7C3AED', // Tím
-    '#D97706', // Hổ phách
-    '#E11D48', // Hồng đỏ
-    '#475467', // Xám thép
+    '#5B7CFA', // Periwinkle Blue
+    '#34C7A9', // Mint Green
+    '#8B5CF6', // Soft Violet
+    '#F59E0B', // Warm Amber
+    '#FF8BA7', // Blush Pink
+    '#64748B', // Slate Gray
   ];
 }

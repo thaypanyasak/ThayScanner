@@ -43,12 +43,12 @@ final class PerspectiveCropService {
     int jpegQuality = 92,
   }) {
     if (corners.length != 4) {
-      throw ArgumentError('Cần chính xác 4 góc để cắt phối cảnh.');
+      throw ArgumentError('ต้องเลือก 4 มุมเพื่อครอบตัดเอกสาร');
     }
 
     final decoded = img.decodeImage(rawBytes);
     if (decoded == null) {
-      throw const FormatException('Không thể giải mã ảnh để cắt.');
+      throw const FormatException('ไม่สามารถถอดรหัสรูปภาพสำหรับครอบตัดได้');
     }
     final src = img.bakeOrientation(decoded);
     final w = src.width.toDouble();
@@ -140,7 +140,7 @@ final class PerspectiveCropService {
     final frontRaw = img.decodeImage(frontBytes);
     final backRaw = img.decodeImage(backBytes);
     if (frontRaw == null || backRaw == null) {
-      throw const FormatException('Không thể giải mã ảnh mặt trước hoặc sau.');
+      throw const FormatException('ไม่สามารถถอดรหัสรูปด้านหน้าหรือด้านหลังได้');
     }
 
     final front = img.bakeOrientation(frontRaw);

@@ -43,7 +43,7 @@ class FileStorageService {
   }) async {
     final bytes = VirtualFileStore.get(sourcePath);
     if (bytes == null) {
-      throw StateError('Không tìm thấy dữ liệu ảnh nguồn: $sourcePath');
+      throw StateError('ไม่พบข้อมูลรูปต้นฉบับ: $sourcePath');
     }
     final targetPath =
         'mem://$documentId/${AppConstants.originalsDir}/$pageId.jpg';
@@ -121,7 +121,7 @@ class FileStorageService {
   static Future<Uint8List> readBytes(String path) async {
     final bytes = VirtualFileStore.get(path);
     if (bytes == null) {
-      throw StateError('Không tìm thấy dữ liệu ảnh: $path');
+      throw StateError('ไม่พบข้อมูลรูปภาพ: $path');
     }
     return bytes;
   }
@@ -129,7 +129,7 @@ class FileStorageService {
   static Uint8List readBytesSync(String path) {
     final bytes = VirtualFileStore.get(path);
     if (bytes == null) {
-      throw StateError('Không tìm thấy dữ liệu ảnh: $path');
+      throw StateError('ไม่พบข้อมูลรูปภาพ: $path');
     }
     return bytes;
   }

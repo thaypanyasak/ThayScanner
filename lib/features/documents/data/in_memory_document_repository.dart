@@ -47,7 +47,7 @@ class InMemoryDocumentRepository implements DocumentRepositoryContract {
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) {
-      throw ArgumentError('Tên thư mục không được để trống.');
+      throw ArgumentError('ชื่อโฟลเดอร์ต้องไม่ว่างเปล่า');
     }
     final item = FolderItem(
       id: _uuid.v4(),
@@ -193,7 +193,7 @@ class InMemoryDocumentRepository implements DocumentRepositoryContract {
     final now = DateTime.now();
     _docs[documentId] = _StoredDoc(
       id: documentId,
-      title: title.trim().isEmpty ? 'Tài liệu mới' : title.trim(),
+      title: title.trim().isEmpty ? 'เอกสารใหม่' : title.trim(),
       folderId: folderId,
       createdAt: now,
       updatedAt: now,

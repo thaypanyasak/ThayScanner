@@ -152,7 +152,7 @@ class EditorController extends Notifier<EditorBusyState> {
     if (pages.isEmpty) return;
     state = const EditorBusyState(
       isBusy: true,
-      message: 'Đang áp dụng bộ lọc...',
+      message: 'กำลังใช้ฟิลเตอร์...',
       progress: 0,
     );
 
@@ -161,7 +161,7 @@ class EditorController extends Notifier<EditorBusyState> {
         if (_disposed) return;
         state = EditorBusyState(
           isBusy: true,
-          message: 'Đang xử lý trang ${i + 1} / ${pages.length}...',
+          message: 'กำลังประมวลผลหน้า ${i + 1} / ${pages.length}...',
           progress: i / pages.length,
         );
         await applyFilterToPage(

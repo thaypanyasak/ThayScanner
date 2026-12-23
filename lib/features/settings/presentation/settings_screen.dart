@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -16,6 +17,7 @@ import '../../../core/services/file_storage_service.dart';
 import '../../../core/services/image_filter_service.dart';
 import '../../../core/services/storage_models.dart';
 import '../../../core/utils/date_formatter.dart';
+import '../../../core/widgets/motion_widgets.dart';
 import '../../pdf_export/domain/pdf_export_options.dart';
 import '../application/settings_controller.dart';
 import '../domain/app_settings.dart';
@@ -56,7 +58,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Đã dọn bộ nhớ cache (${DateFormatter.formatFileSize(reclaimed)}). Ảnh gốc vẫn an toàn.',
+          'ล้างแคชเรียบร้อย (${DateFormatter.formatFileSize(reclaimed)}) ไฟล์ต้นฉบับปลอดภัย',
         ),
       ),
     );
@@ -94,7 +96,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Đã tạo bản sao lưu (${DateFormatter.formatFileSize(zipBytes.length)}).',
+              'สร้างไฟล์สำรองแล้ว (${DateFormatter.formatFileSize(zipBytes.length)})',
             ),
           ),
         );
@@ -102,7 +104,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể sao lưu: $e')),
+          SnackBar(content: Text('ไม่สามารถสำรองข้อมูลได้: $e')),
         );
       }
     } finally {
@@ -126,25 +128,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         bytes = await FileStorageService.readBytes(file.path!);
       }
       if (bytes == null) {
-        throw StateError('Không thể đọc dữ liệu file ZIP.');
+        throw StateError('ไม่สามารถอ่านไฟล์ ZIP ได้');
       }
 
       if (!mounted) return;
       final merge = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Khôi phục dữ liệu'),
+          title: const Text('กู้คืนข้อมูล'),
           content: const Text(
-            'Nếu gặp tài liệu trùng ID, bạn muốn bỏ qua hay tạo bản sao mới?',
+            'หากพบเอกสารที่ซ้ำกัน ต้องการข้ามหรือรวมเป็นสำเนาใหม่?',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Bỏ qua trùng'),
+              child: const Text('ข้ามที่ซ้ำ'),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Gộp tất cả'),
+              child: const Text('รวมทั้งหมด'),
             ),
           ],
         ),
@@ -164,14 +166,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Đã khôi phục ${result.restoredDocuments} tài liệu, ${result.restoredFolders} thư mục (bỏ qua ${result.skippedDocuments}).',
+            'กู้คืนแล้ว ${result.restoredDocuments} เอกสาร, ${result.restoredFolders} โฟลเดอร์ (ข้าม ${result.skippedDocuments})',
           ),
         ),
       );
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Không thể khôi phục: $e')),
+          SnackBar(content: Text('ไม่สามารถกู้คืนได้: $e')),
         );
       }
     } finally {
@@ -183,7 +185,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final controller = ref.read(settingsControllerProvider.notifier);
     if (enable && !kIsWeb) {
       final ok = await AppLockService().authenticate(
-        reason: 'Xác thực để bật khóa SmartScan',
+        reason: 'ยืนยันตัวตนเพื่อเปิดล็อก SmartScan',
       );
       if (!ok) return;
     }
@@ -198,11 +200,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final controller = ref.read(settingsControllerProvider.notifier);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Cài đặt')),
+      appBar: AppBar(title: const Text('การตั้งค่า')),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          const _SectionLabel('Giao diện & bảo mật'),
+          const _SectionLabel('ธีมและความปลอดภัย'),
           const SizedBox(height: 8),
           _CardBox(
             child: Column(
@@ -213,21 +215,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Chế độ màu sắc', style: textTheme.titleMedium),
+                      Text('ธีม', style: textTheme.titleMedium),
                       const SizedBox(height: 12),
                       SegmentedButton<ThemeMode>(
                         segments: const [
                           ButtonSegment(
                             value: ThemeMode.system,
-                            label: Text('Hệ thống'),
+                            label: Text('ตามระบบ'),
                           ),
                           ButtonSegment(
                             value: ThemeMode.light,
-                            label: Text('Sáng'),
+                            label: Text('โหมดสว่าง'),
                           ),
                           ButtonSegment(
                             value: ThemeMode.dark,
-                            label: Text('Tối'),
+                            label: Text('โหมดมืด'),
                           ),
                         ],
                         selected: {settings.themeMode},
@@ -241,12 +243,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const Divider(indent: 16, endIndent: 16),
                 SwitchListTile.adaptive(
-                  secondary: const Icon(Icons.lock_outline_rounded),
-                  title: const Text('Khóa bằng Face ID / Passcode'),
+                  secondary: PastelIconBadge(
+                    icon: PhosphorIconsDuotone.lockKey,
+                    backgroundColor: colors.primaryContainer,
+                    iconColor: colors.primary,
+                  ),
+                  title: const Text('ล็อกแอปด้วย Face ID / รหัสผ่าน'),
                   subtitle: const Text(
                     kIsWeb
-                        ? 'Khả dụng trên iPhone / Android'
-                        : 'Tự khóa khi ứng dụng chạy nền',
+                        ? 'ใช้งานได้บน iPhone / Android'
+                        : 'ล็อกอัตโนมัติเมื่อสลับไปแอปอื่น',
                   ),
                   value: settings.appLockEnabled,
                   onChanged: kIsWeb ? null : _toggleAppLock,
@@ -256,14 +262,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           const SizedBox(height: AppSpacing.lg),
-          const _SectionLabel('Mặc định khi quét & xuất PDF'),
+          const _SectionLabel('ค่าเริ่มต้นการสแกนและ PDF'),
           const SizedBox(height: 8),
           _CardBox(
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.auto_awesome_outlined),
-                  title: const Text('Bộ lọc mặc định'),
+                  leading: PastelIconBadge(
+                    icon: PhosphorIconsDuotone.sparkle,
+                    backgroundColor: colors.cutePinkContainer,
+                    iconColor: colors.cutePink,
+                  ),
+                  title: const Text('ฟิลเตอร์เริ่มต้น'),
                   subtitle: Text(settings.defaultFilter.displayName),
                   trailing: DropdownButton<DocumentFilterType>(
                     value: settings.defaultFilter,
@@ -286,8 +296,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const Divider(indent: 16, endIndent: 16),
                 ListTile(
-                  leading: const Icon(Icons.description_outlined),
-                  title: const Text('Khổ giấy PDF mặc định'),
+                  leading: PastelIconBadge(
+                    icon: PhosphorIconsDuotone.filePdf,
+                    backgroundColor: colors.primaryContainer,
+                    iconColor: colors.primary,
+                  ),
+                  title: const Text('ขนาดกระดาษเริ่มต้น'),
                   subtitle: Text(settings.defaultPaperSize.displayName),
                   trailing: DropdownButton<PdfPaperSize>(
                     value: settings.defaultPaperSize,
@@ -310,8 +324,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const Divider(indent: 16, endIndent: 16),
                 ListTile(
-                  leading: const Icon(Icons.compress_rounded),
-                  title: const Text('Chất lượng nén mặc định'),
+                  leading: PastelIconBadge(
+                    icon: PhosphorIconsDuotone.slidersHorizontal,
+                    backgroundColor: colors.surfaceSubtle,
+                    iconColor: colors.textSecondary,
+                  ),
+                  title: const Text('คุณภาพ PDF เริ่มต้น'),
                   subtitle: Text(settings.defaultCompression.subtitle),
                   trailing: DropdownButton<PdfCompressionPreset>(
                     value: settings.defaultCompression,
@@ -334,8 +352,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const Divider(indent: 16, endIndent: 16),
                 ListTile(
-                  leading: const Icon(Icons.text_fields_rounded),
-                  title: const Text('Mẫu tên tài liệu mới'),
+                  leading: PastelIconBadge(
+                    icon: PhosphorIconsDuotone.textAa,
+                    backgroundColor: colors.surfaceSubtle,
+                    iconColor: colors.textSecondary,
+                  ),
+                  title: const Text('รูปแบบชื่อเอกสารใหม่'),
                   subtitle: Text(settings.titlePattern.patternLabel),
                   trailing: DropdownButton<TitlePatternPreset>(
                     value: settings.titlePattern,
@@ -351,8 +373,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           (p) => DropdownMenuItem(
                             value: p,
                             child: Text(
-                              p == TitlePatternPreset.vietnameseDateTime
-                                  ? 'Tiếng Việt'
+                              p == TitlePatternPreset.thaiDateTime
+                                  ? 'ภาษาไทย'
                                   : 'Scan_YYYY',
                             ),
                           ),
@@ -365,24 +387,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           const SizedBox(height: AppSpacing.lg),
-          const _SectionLabel('Dữ liệu, Thùng rác & Sao lưu'),
+          const _SectionLabel('ข้อมูล ถังขยะ และสำรองข้อมูล'),
           const SizedBox(height: 8),
           _CardBox(
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.delete_outline_rounded),
-                  title: const Text('Thùng rác (lưu 30 ngày)'),
-                  subtitle: const Text('Khôi phục hoặc xóa vĩnh viễn tài liệu'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  leading: PastelIconBadge(
+                    icon: PhosphorIconsDuotone.trash,
+                    backgroundColor: colors.dangerContainer,
+                    iconColor: colors.danger,
+                  ),
+                  title: const Text('ถังขยะ (เก็บไว้ 30 วัน)'),
+                  subtitle: const Text('กู้คืนหรือลบเอกสารอย่างถาวร'),
+                  trailing: const PhosphorIcon(
+                    PhosphorIconsRegular.caretRight,
+                    size: 18,
+                  ),
                   onTap: () => context.push('/trash'),
                 ),
                 const Divider(indent: 16, endIndent: 16),
                 ListTile(
-                  leading: const Icon(Icons.archive_outlined),
-                  title: const Text('Sao lưu toàn bộ (.zip)'),
+                  leading: PastelIconBadge(
+                    icon: PhosphorIconsDuotone.archiveBox,
+                    backgroundColor: colors.primaryContainer,
+                    iconColor: colors.primary,
+                  ),
+                  title: const Text('สำรองข้อมูลทั้งหมด (.zip)'),
                   subtitle: const Text(
-                    'Lưu vào Files / iCloud Drive phòng khi cài lại ESign',
+                    'เก็บไว้ใน Files / iCloud Drive เผื่อติดตั้งแอปใหม่ผ่าน ESign',
                   ),
                   trailing: _busyBackup
                       ? const SizedBox(
@@ -390,15 +423,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.ios_share_rounded),
+                      : const PhosphorIcon(PhosphorIconsRegular.export),
                   onTap: _busyBackup ? null : _exportBackup,
                 ),
                 const Divider(indent: 16, endIndent: 16),
                 ListTile(
-                  leading: const Icon(Icons.unarchive_outlined),
-                  title: const Text('Khôi phục từ file .zip'),
-                  subtitle: const Text('Nhập lại tài liệu, thư mục & ảnh gốc'),
-                  trailing: const Icon(Icons.file_open_outlined),
+                  leading: PastelIconBadge(
+                    icon: PhosphorIconsDuotone.folderOpen,
+                    backgroundColor: colors.cutePinkContainer,
+                    iconColor: colors.cutePink,
+                  ),
+                  title: const Text('กู้คืนจากไฟล์ .zip'),
+                  subtitle: const Text('นำเข้าเอกสาร โฟลเดอร์ และรูปต้นฉบับ'),
+                  trailing: const PhosphorIcon(PhosphorIconsRegular.uploadSimple),
                   onTap: _busyBackup ? null : _importBackup,
                 ),
               ],
@@ -406,7 +443,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           const SizedBox(height: AppSpacing.lg),
-          const _SectionLabel('Quản lý dung lượng'),
+          const _SectionLabel('จัดการพื้นที่จัดเก็บ'),
           const SizedBox(height: 8),
           _CardBox(
             child: Padding(
@@ -417,37 +454,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         _StorageRow(
-                          'Ảnh gốc (an toàn)',
+                          'รูปต้นฉบับ (ปลอดภัย)',
                           _breakdown?.originalsBytes ?? 0,
                         ),
                         _StorageRow(
-                          'Ảnh thumbnail',
+                          'ภาพตัวอย่าง (Thumbnail)',
                           _breakdown?.thumbnailsBytes ?? 0,
                         ),
                         _StorageRow(
-                          'Cache bộ lọc',
+                          'แคชฟิลเตอร์',
                           _breakdown?.processedBytes ?? 0,
                         ),
                         _StorageRow(
-                          'PDF đã xuất',
+                          'ไฟล์ PDF ที่ส่งออก',
                           _breakdown?.exportsBytes ?? 0,
                         ),
                         _StorageRow(
-                          'File tạm plugin',
+                          'ไฟล์ชั่วคราวปลั๊กอิน',
                           _breakdown?.tempPluginBytes ?? 0,
                         ),
                         const Divider(height: 20),
                         _StorageRow(
-                          'Tổng dung lượng',
+                          'รวมทั้งหมด',
                           _breakdown?.totalBytes ?? 0,
                           bold: true,
                         ),
                         const SizedBox(height: 12),
                         OutlinedButton.icon(
                           onPressed: _clearCache,
-                          icon: const Icon(Icons.cleaning_services_outlined, size: 18),
+                          icon: const PhosphorIcon(
+                            PhosphorIconsRegular.broom,
+                            size: 18,
+                          ),
                           label: Text(
-                            'Dọn bộ nhớ cache (${DateFormatter.formatFileSize(_breakdown?.reclaimableCacheBytes ?? 0)})',
+                            'ล้างแคช (${DateFormatter.formatFileSize(_breakdown?.reclaimableCacheBytes ?? 0)})',
                           ),
                         ),
                       ],
@@ -456,23 +496,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           const SizedBox(height: AppSpacing.lg),
-          const _SectionLabel('Thông tin ứng dụng'),
+          const _SectionLabel('เกี่ยวกับแอป'),
           const SizedBox(height: 8),
           _CardBox(
             child: Column(
               children: [
                 ListTile(
-                  leading: Icon(Icons.verified_user_outlined, color: colors.accentText),
-                  title: const Text('Quyền riêng tư tuyệt đối'),
+                  leading: PastelIconBadge(
+                    icon: PhosphorIconsDuotone.shieldCheck,
+                    backgroundColor: colors.primaryContainer,
+                    iconColor: colors.accentText,
+                  ),
+                  title: const Text('ความเป็นส่วนตัวสูงสุด'),
                   subtitle: const Text(
-                    'Mọi tài liệu được lưu và xử lý cục bộ trên thiết bị của bạn.',
+                    'เอกสารทั้งหมดถูกบันทึกและประมวลผลภายในเครื่องของคุณเท่านั้น',
                   ),
                 ),
                 const Divider(indent: 16, endIndent: 16),
                 const ListTile(
-                  leading: Icon(Icons.info_outline_rounded),
-                  title: Text('Phiên bản'),
-                  trailing: Text('1.1.0'),
+                  leading: PhosphorIcon(PhosphorIconsDuotone.info),
+                  title: Text('เวอร์ชัน'),
+                  trailing: Text('2.0.0'),
                 ),
               ],
             ),
@@ -494,7 +538,7 @@ class _CardBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: colors.surface,
         borderRadius: BorderRadius.circular(AppSpacing.cardRadius),
-        border: Border.all(color: colors.border),
+        boxShadow: colors.softShadow,
       ),
       child: child,
     );
@@ -532,11 +576,10 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4),
+      padding: const EdgeInsets.only(left: 6),
       child: Text(
-        text.toUpperCase(),
+        text,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              letterSpacing: 0.6,
               color: context.colors.textTertiary,
             ),
       ),
